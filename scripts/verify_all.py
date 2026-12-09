@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""
+Standalone integrity, rational certificate, and TCB audit for linnik-goldbach-k3-grh-eh.
+
+Checks:
+  1. Independently verifies all exact rational margins and all 13 x 512 Collatz-Wielandt
+     row & pressure inequalities in `scripts/cw_certificate.json` using pure `Fraction`.
+  2. Verifies the 4-divisor (`d in {1, 3, 5, 7}`) congruence minimums exactly.
+  3. Scans ALL `.lean` files under `lean/` and under the vendored GRH sources
+     `Migrated/lsernau/grh-lean/grh_show_term/src/` for zero forbidden TCB tokens
+     (`sorry`, `admit`, `native_decide`, `axiom`, `unsafe`, `implemented_by`, `@[extern]`)
+     and complete self-contained import closure over Mathlib.
+  4. Verifies exact SHA-256 digests of all 5 route entry files against
+     `tasks/verified-closure-manifest.json`, the EH-only corollary entry and the vendored
+     GRH entry against `tasks/eh-only-closure.json`, and checks `tasks/linnik-k3-grh-eh.json`.
+  5. Optional `--lean`: runs `lake build VerifyAll Audit` and audits `#print axioms`.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from fractions import Fraction
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LEAN_DIR = ROOT / "lean"
+GRH_SRC_DIR = ROOT / "Migrated" / "lsernau" / "grh-lean" / "grh_show_term" / "src"
+SOURCE_DIRS = (LEAN_DIR, GRH_SRC_DIR)
+MANIFEST_PATH = ROOT / "tasks" / "verified-closure-manifest.json"
+EH_ONLY_MANIFEST_PATH = ROOT / "tasks" / "eh-only-closure.json"
+
+FORBIDDEN_PATTERNS = [
+    ("sorry", re.compile(r"\bsorry\b")),
+    ("admit", re.compile(r"\badmit\b")),
+    ("native_decide", re.compile(r"\bnative_decide\b")),
+    ("axiom_decl", re.compile(r"^\s*(?:private\s+|protected\s+)?axiom\b", re.M)),
+    ("unsafe", re.compile(r"\bunsafe\b")),
+    ("implemented_by", re.compile(r"implemented_by")),
+    ("extern_attr", re.compile(r"@\[\s*extern\b")),
+]
+
+ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+
+
+def strip_lean_comments_and_strings(src: str) -> str:
+    out = []
+    i = 0
+    n = len(src)
+    block_depth = 0
+    in_str = False
+    while i < n:
+        if block_depth > 0:
+            if src[i : i + 2] == "/-":
+                block_depth += 1
+                i += 2
+            elif src[i : i + 2] == "-/":
+                block_depth -= 1
+                i += 2
+            else:
+                if src[i] == "\n":
+                    out.append("\n")
+                i += 1
+        elif in_str:
+            if src[i] == "\\" and i + 1 < n:
+                i += 2
+            elif src[i] == '"':
+                in_str = False
+                i += 1
+            else:
+                i += 1
+        else:
+            if src[i : i + 2] == "/-":
+                block_depth = 1
+                i += 2
+            elif src[i : i + 2] == "--":
+                while i < n and src[i] != "\n":
+                    i += 1
+            elif src[i] == '"':
+                in_str = True
+                i += 1
+            else:
+                out.append(src[i])
+                i += 1
+    return "".join(out)
+
+
+def check_rational_margins():
+    s4 = Fraction(1) + Fraction(1, 4) + Fraction(1, 3) * Fraction(3, 16) + Fraction(1, 5) * Fraction(1, 9)
+    assert s4 == Fraction(961, 720), f"Unexpected 4-divisor sum: {s4}"
+    main_lb = s4 * Fraction(6601, 10000)
+    assert main_lb > Fraction(881, 1000), f"Main floor failed: {float(main_lb)}"
+
+    pair_ceil = Fraction(6602, 10000) * Fraction(1952, 1000) + (Fraction(1) - Fraction(4999, 10000)) / 2 * Fraction(694, 1000)
+    assert pair_ceil < Fraction(1463, 1000), f"Pair energy ceiling failed: {float(pair_ceil)}"
+
+    H_dil = (Fraction(1) + Fraction(1, 10000)) * Fraction(59, 100)
+    assert H_dil < Fraction(5901, 10000), f"Dilated radius failed: {float(H_dil)}"
+
+    eps = Fraction(1, 5000)
+    net = 2 * ((Fraction(881, 1000) - eps) - 2 * eps - Fraction(5901, 10000) * (Fraction(1463, 1000) + eps)) - eps
+    assert net > Fraction(31, 1000), f"Net margin failed: {float(net)}"
+    print(f"[PASS] Rational margins: main={float(main_lb):.6f} > 0.881, pair={float(pair_ceil):.6f} < 1.463, net_r3_coeff={float(net - Fraction(1, 1000)):.6f} > 0.030")
+
+
+def check_four_divisors():
+    specs = [(1, 1, Fraction(1, 1)), (3, 2, Fraction(1, 4)), (5, 4, Fraction(3, 16)), (7, 3, Fraction(1, 9))]
+    for d, o, expected in specs:
+        assert (pow(2, o, d) == (0 if d == 1 else 1))
+        pows = [pow(2, j, d) for j in range(o)]
+        cnt = [0] * d
+        for a in pows:
+            for b in pows:
+                for c in pows:
+                    cnt[(a + b + c) % d] += 1
+        actual = Fraction(min(cnt), o**3)
+        assert actual >= expected, f"Divisor {d}: {actual} < {expected}"
+    print("[PASS] Four-divisor congruence floors verified for d in {1, 3, 5, 7}")
+
+
+def check_cw_certificate():
+    cert = json.loads((ROOT / "scripts" / "cw_certificate.json").read_text(encoding="utf-8"))
+    N = cert["N"]
+    assert N == 512 and cert["M"] == 24 and len(cert["angles"]) == 13
+    r0_num, r0_den = map(int, cert["r0_clean"].split("/"))
+    l2_num, l2_den = map(int, cert["log2_hi"].split("/"))
+    r0 = Fraction(r0_num, r0_den)
+    log2_hi = Fraction(l2_num, l2_den)
+    a_rate = Fraction(67, 200)
+
+    total_rows = 0
+    for ang in cert["angles"]:
+        W = ang["W_int"]
+        H = ang["h_int"]
+        mu = ang["mu_int"]
+        assert len(W) == N and len(H) == N
+        for i in range(N):
+            assert H[i] > 0
+            i0 = i // 2
+            i1 = i0 + N // 2
+            assert W[i0] * H[i0] + W[i1] * H[i1] <= 2 * mu * H[i]
+            total_rows += 1
+        tau = Fraction(ang["tau_num"], ang["tau_den"])
+        s = tau * r0 - a_rate * log2_hi
+        assert s > 0
+        acc = Fraction(0)
+        term = Fraction(1)
+        for k in range(9):
+            acc += term
+            term = term * s / (k + 1)
+        assert Fraction(mu, ang["mu_scale"]) <= acc
+    print(f"[PASS] Exact rational Collatz-Wielandt certificate: 13 angles, {total_rows} rows, all pressures verified")
+
+
+def check_lean_closure_and_sha():
+    lean_files = []
+    local_mods = set()
+    for src in SOURCE_DIRS:
+        files = sorted(src.rglob("*.lean"))
+        lean_files.extend(files)
+        local_mods |= {str(p.relative_to(src))[:-5].replace(os.sep, ".") for p in files}
+    total_lines = 0
+    total_bytes = 0
+    tcb_hits = []
+    external_imports = []
+
+    for p in lean_files:
+        rel = str(p.relative_to(ROOT))
+        raw = p.read_bytes()
+        total_bytes += len(raw)
+        txt = raw.decode("utf-8")
+        total_lines += txt.count("\n") + (0 if txt.endswith("\n") else 1)
+        code = strip_lean_comments_and_strings(txt)
+        for label, pat in FORBIDDEN_PATTERNS:
+            if pat.search(code):
+                tcb_hits.append((rel, label))
+        for imp in re.findall(r"^\s*import\s+([A-Za-z0-9_.']+)", code, re.M):
+            if imp == "Mathlib" or imp.startswith(("Mathlib.", "Init.", "Std.", "Lean.")):
+                continue
+            if imp not in local_mods:
+                external_imports.append((rel, imp))
+
+    assert not tcb_hits, f"Forbidden TCB tokens found: {tcb_hits}"
+    assert not external_imports, f"Unresolved external imports: {external_imports}"
+    print(f"[PASS] Full Lean closure: {len(lean_files)} files ({total_lines:,} lines, {total_bytes:,} bytes), 0 forbidden tokens, 0 external imports")
+
+    manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+    assert len(manifest) == 5, f"Expected 5 proved entries in manifest, found {len(manifest)}"
+    for entry in manifest:
+        entry_path = ROOT / entry["entry_file"]
+        assert entry_path.exists(), f"Missing entry file: {entry_path}"
+        actual = hashlib.sha256(entry_path.read_bytes()).hexdigest()
+        assert actual == entry["entry_sha256"], f"SHA mismatch for {entry['id']}: {actual} != {entry['entry_sha256']}"
+    print(f"[PASS] Verified {len(manifest)}/{len(manifest)} route entry SHA-256 digests against verified-closure-manifest.json")
+
+    eh_manifest = json.loads(EH_ONLY_MANIFEST_PATH.read_text(encoding="utf-8"))
+    for entry in eh_manifest:
+        entry_path = ROOT / entry["entry_file"]
+        assert entry_path.exists(), f"Missing entry file: {entry_path}"
+        actual = hashlib.sha256(entry_path.read_bytes()).hexdigest()
+        assert actual == entry["entry_sha256"], f"SHA mismatch for {entry['id']}: {actual} != {entry['entry_sha256']}"
+        grh_path = ROOT / entry["grh_entry"]
+        assert grh_path.exists(), f"Missing GRH entry file: {grh_path}"
+        actual_grh = hashlib.sha256(grh_path.read_bytes()).hexdigest()
+        assert actual_grh == entry["grh_entry_sha256"], f"SHA mismatch for {entry['grh_entry']}: {actual_grh} != {entry['grh_entry_sha256']}"
+    print(f"[PASS] Verified {len(eh_manifest)}/{len(eh_manifest)} EH-only closure digests against eh-only-closure.json")
+
+
+def check_tasks_json():
+    data = json.loads((ROOT / "tasks" / "linnik-k3-grh-eh.json").read_text(encoding="utf-8"))
+    assert data["desk"] == "goldbach" and len(data["tasks"]) == 5
+    for t in data["tasks"]:
+        assert t["id"].startswith("L-goldbach-linnik-k3-")
+        assert t["route_id"] == "linnik-k3-grh-eh"
+        assert "open " not in t["statement"]
+    print("[PASS] Task manifest: 5 coarse-grained tasks verified")
+
+
+def check_lean_build():
+    print("[Lean] Running `lake build VerifyAll Audit`...")
+    p = subprocess.run(["lake", "build", "VerifyAll", "Audit"], cwd=ROOT, capture_output=True, text=True)
+    output = p.stdout + "\n" + p.stderr
+    print(output)
+    assert p.returncode == 0, f"lake build VerifyAll Audit failed with exit code {p.returncode}"
+    checked = 0
+    for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", output, re.S):
+        checked += 1
+        thm, ax_str = m.group(1), m.group(2)
+        axs = {a.strip() for a in ax_str.split(",") if a.strip()}
+        extra = axs - ALLOWED_AXIOMS
+        assert not extra, f"Disallowed axioms on {thm}: {sorted(extra)}"
+    assert checked > 0, "No #print axioms lines observed"
+    print(f"[PASS] Lean kernel build: all {checked} printed theorems depend strictly on standard axioms")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--lean", action="store_true", help="Also run `lake build VerifyAll Audit` and check #print axioms")
+    args = ap.parse_args()
+    check_rational_margins()
+    check_four_divisors()
+    check_cw_certificate()
+    check_lean_closure_and_sha()
+    check_tasks_json()
+    if args.lean:
+        check_lean_build()
+    print("ALL VERIFICATION CHECKS PASSED.")
+
+
+if __name__ == "__main__":
+    main()

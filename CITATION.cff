@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Please cite this repository together with the individual contributor credits listed in README.md and ATTRIBUTION.md."
+title: "Three Powers of Two in the Linnik-Goldbach Problem under GRH and Elliott-Halberstam (Lean 4 formalization)"
+type: software
+authors:
+  - name: "Goldbach Open Conjecture Platform contributors"
+version: v0.1.0
+date-released: "2026-12-09"
+repository-code: https://github.com/Goldbach-Proofs/linnik-goldbach-k3-grh-eh
+abstract: "Lean 4 formalization of the Linnik-Goldbach K = 3 theorem: under Dirichlet GRH and the Elliott-Halberstam conjecture every sufficiently large even integer is a sum of two primes and three powers of two, with the quantitative bound r_3(N, l(N)) >= (3/100) N l(N)^3. Includes the EH-only corollary obtained by discharging GRH with a vendored Dirichlet GRH formalization."
+keywords:
+  - Linnik-Goldbach problem
+  - Goldbach conjecture
+  - powers of two
+  - Elliott-Halberstam conjecture
+  - generalized Riemann hypothesis
+  - Lean 4
+  - Mathlib
+  - analytic number theory
+  - circle method
+  - sieve method
+  - formal verification

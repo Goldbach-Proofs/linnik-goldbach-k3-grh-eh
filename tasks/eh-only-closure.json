@@ -1,0 +1,14 @@
+[
+  {
+    "id": "L-goldbach-linnik-k3-eh-only",
+    "entry_file": "lean/Conjectures/Goldbach/LinnikK3EhOnly.lean",
+    "entry_sha256": "c6e100755db89587eb524607f75e994d4931b63fd7e931a5bda840c1d3a40adc",
+    "files": 33,
+    "lines": 15653,
+    "upstream_repo": "CGandGameEngineLearner/goldbach-proofs",
+    "upstream_commit": "8c866f3cb90d00725ec19872e00d0abb03758749",
+    "contributor": "Visio-Vanitas",
+    "grh_entry": "Migrated/lsernau/grh-lean/grh_show_term/src/Main.lean",
+    "grh_entry_sha256": "40da180aea415129d3f2c2f374c6ba4606be91a199871efc84a1d19a67a17c6d"
+  }
+]

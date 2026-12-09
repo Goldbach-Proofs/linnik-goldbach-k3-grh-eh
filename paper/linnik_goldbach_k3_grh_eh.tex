@@ -1,0 +1,569 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=1in}
+\emergencystretch=1.5em
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\Sing}{\mathfrak{S}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\meas}{\operatorname{meas}}
+
+\title{Three powers of two in the Linnik--Goldbach problem under GRH and Elliott--Halberstam}
+\author{Anon.}
+\date{7 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Assuming the Generalized Riemann Hypothesis for Dirichlet $L$-functions (GRH) and the Elliott--Halberstam conjecture, we prove that every sufficiently large even integer $N$ can be written as a sum of two primes and exactly three powers of two:
+\[
+  N = p_1 + p_2 + 2^{\nu_1} + 2^{\nu_2} + 2^{\nu_3} \qquad (p_1, p_2 \text{ prime},\; \nu_1, \nu_2, \nu_3 \ge 1).
+\]
+Quantitatively, setting $\ell(N) := \lfloor \log_2(N / (16\log^2 N)) \rfloor$, the ordered logarithmically weighted count $r_3(N, \ell(N))$ over $1 \le \nu_1, \nu_2, \nu_3 \le \ell(N)$ satisfies
+\[
+  r_3(N, \ell(N)) \ge \frac{3}{100}\, N \ell(N)^3
+\]
+for every sufficiently large even integer $N$, uniformly across all residue classes modulo $3$. This improves the recent conditional record $K = 4$ under Elliott--Halberstam of Johnston and Trudgian (\texttt{arXiv:2605.17825v2}), where even assuming GRH their method required a prime-difference sieve constant $C_1 \le 3.613$ rather than the Elliott--Halberstam constant $C_1 = 4$.
+
+Our argument achieves an unusually transparent structure: it requires \emph{no} lower-degree subtractions, \emph{no} modulo-$3$ prime weights, \emph{no} exponent parity splitting, \emph{no} fourth-moment singular-series tail $A(2)$, and \emph{no} external fourth-moment repository dependency. Instead, we combine an unweighted truncated Ramanujan model at cutoff $R_2 = \lfloor (N/2)^{4999/10000} \rfloor$, a purely positive four-divisor lower bound ($d \in \{1, 3, 5, 7\}$, giving $\frac{961}{720} C_0 > 0.881$), a $13$-angle period-$1$ doubling Collatz--Wielandt certificate at decay rate $a = \frac{67}{200} > \frac{1}{3}$ for the regular $24$-gon of circumradius $\frac{59}{100}$, a GRH power-saving outside-$L^2$ mass estimate via cyclic-window Fej\'er majorants and Heath-Brown's identity of order $4$, and the Elliott--Halberstam Selberg upper-bound sieve ($C_1 = 4 + \varepsilon$). A shifted variant further relaxes Elliott--Halberstam to any uniform level of distribution $\theta > 0.934$. All finite arithmetic bounds, the complete $13$-angle ($512$-cell) Collatz--Wielandt certificate, the four-divisor verification, all four modular analytic pillars, and Theorem~\ref{thm:main} itself are formally verified end-to-end in Lean~4 (\texttt{v4.36.0}) with zero \texttt{sorry}s and strictly standard axioms.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Linnik~\cite{Linnik1951,Linnik1953} proved that there exists an absolute constant $K$ such that every sufficiently large even integer $N$ is expressible as the sum of two primes and $K$ powers of two, first assuming the Generalized Riemann Hypothesis (GRH) for Dirichlet $L$-functions and subsequently unconditionally. Following simplifications by Gallagher~\cite{Gallagher1975} and successive explicit reductions by Liu--Liu--Wang~\cite{LiuLiuWang1999}, Heath-Brown--Puchta~\cite{HeathBrownPuchta2002} ($K = 13$ unconditionally, $K = 7$ under GRH), Pintz--Ruzsa~\cite{PintzRuzsa2003,PintzRuzsa2020} ($K = 7$ under GRH, $K = 8$ unconditionally), Johnston--Trudgian~\cite{JohnstonTrudgian2026} ($K = 6$ under GRH, $K = 4$ under Elliott--Halberstam), and Li--Liu~\cite{LiLiu2026} ($K = 6$ unconditionally, $K = 5$ under GRH), two independent proofs of $K = 4$ under GRH appeared in late 2026: Droll~\cite{Droll2026} (using modulo-$3$ prime weights, a $15$-monomial parity-split signed design, a $6{,}456$-facet $4$-dimensional Collatz--Wielandt polytope at decay rate $a = \frac{67}{200} > \frac{1}{3}$, and a Selberg sieve) and Aquila~\cite{Aquila2026} (using a $2/5$-exponent minor-arc fourth moment and signed quadratics).
+
+It is natural to ask how close current methods come to $K = 3$ powers of two. In their Table~1 and Theorem~3, Johnston and Trudgian~\cite{JohnstonTrudgian2026} showed that the Pintz--Ruzsa circle-method framework yields $K = 4$ under the Elliott--Halberstam conjecture (which supplies the uniform prime-difference sieve constant $C_1 = 4 + \varepsilon$), but even under GRH their framework requires $C_1 \le 3.613$ to reach $K = 3$, leaving a substantial gap to $C_1 = 4$.
+
+In this paper we close that gap completely and establish $K = 3$ under GRH and the Elliott--Halberstam conjecture, with a uniform quantitative lower bound across all even integers $N$.
+
+\subsection{Hypotheses and main results}
+
+We state both hypotheses in their standard classical forms.
+
+\begin{definition}[Dirichlet GRH]
+\label{def:grh}
+Every zero $\rho$ of $L(s, \chi)$ in the critical strip $0 < \operatorname{Re}\rho < 1$, for every modulus $Q \ge 1$ and every Dirichlet character $\chi \bmod Q$ (including $\zeta(s)$ at $Q = 1$), satisfies $\operatorname{Re}\rho = \frac{1}{2}$.
+\end{definition}
+
+\begin{definition}[Elliott--Halberstam conjecture]
+\label{def:eh}
+For every $\theta \in (0, 1)$ and $A > 0$, there exists $C = C(\theta, A) > 0$ such that for all integers $X \ge 3$,
+\[
+  \sum_{1 \le d \le X^\theta} \max_{\substack{1 \le a \le d \\ \gcd(a, d) = 1}}
+    \left|\pi(X; d, a) - \frac{\pi(X)}{\varphi(d)}\right|
+  \le C \frac{X}{(\log X)^A},
+\]
+where $\pi(X; d, a) := \#\{1 \le p \le X : p \text{ prime},\; p \equiv a \pmod d\}$ and $\pi(X) := \pi(X; 1, 1)$.
+\end{definition}
+
+For an integer $N \ge 3$, set
+\begin{equation}
+\label{eq:ell-r3}
+  \ell(N) := \left\lfloor \frac{\log\bigl(N / (16 \log^2 N)\bigr)}{\log 2} \right\rfloor,
+  \qquad
+  r_3(N, \ell) := \sum_{\nu_1, \nu_2, \nu_3 = 1}^{\ell}
+    \;\sum_{\substack{p_1 + p_2 = N - 2^{\nu_1} - 2^{\nu_2} - 2^{\nu_3} \\ p_1, p_2 \text{ prime}}}
+    (\log p_1)(\log p_2).
+\end{equation}
+Here primes and exponents are ordered and may repeat.
+
+\begin{theorem}[Main theorem: $K = 3$ under GRH and Elliott--Halberstam]
+\label{thm:main}
+Assume Dirichlet GRH \textup{(Definition~\ref{def:grh})} and the Elliott--Halberstam conjecture \textup{(Definition~\ref{def:eh})}. Then there exists $N_0 \in \N$ such that for every even integer $N \ge N_0$,
+\begin{equation}
+\label{eq:quant-bound}
+  r_3\bigl(N, \ell(N)\bigr) \ge \frac{3}{100}\, N \ell(N)^3.
+\end{equation}
+In particular, every sufficiently large even integer $N$ can be represented as
+\[
+  N = p_1 + p_2 + 2^{\nu_1} + 2^{\nu_2} + 2^{\nu_3}
+\]
+with primes $p_1, p_2$ and positive integers $\nu_1, \nu_2, \nu_3 \ge 1$.
+\end{theorem}
+
+\begin{remark}[Relation to the formal proof of Dirichlet GRH]
+Alp\"oge~\cite{Alpoge2026} has released a kernel-checked Lean~4 proof of Dirichlet GRH (\texttt{grh-lean}). Viewing Definition~\ref{def:grh} as established via that formal development, Theorem~\ref{thm:main} upgrades Johnston--Trudgian's conditional result ($K = 4$ under Elliott--Halberstam) directly to $K = 3$ under Elliott--Halberstam alone. Throughout our manuscript and Lean~4 formalization, we keep both Definition~\ref{def:grh} and Definition~\ref{def:eh} explicit as hypotheses so that all dependencies remain completely transparent and axiom-free.
+\end{remark}
+
+\begin{remark}[Relaxed level of distribution and the pure-GRH barrier]
+\label{rem:theta}
+The proof of Theorem~\ref{thm:main} actually has room to spare. If Definition~\ref{def:eh} holds only up to a fixed level of distribution $\theta_0 < 1$ (yielding Selberg difference-sieve constant $C_1 = 4/\theta_0 + \varepsilon$), then:
+\begin{enumerate}
+  \item Our bare unsubtracted four-divisor proof already closes whenever $C_1 < 4.075$ (i.e.\ $\theta_0 > 0.982$, using the Khalfalah--Pintz order constant $R_0 < 1.937$ and $H_0 = 0.585$).
+  \item Passing to the once-shifted linear test function $D^{(3)}(\alpha) = z(\alpha) - \frac{1}{10}$ (subtracting $\frac{1}{10} r_2(N)/\ell^2$) and evaluating the top $10$ odd squarefree major-arc atoms explicitly raises the admissible sieve ceiling to $C_1 < 4.282$, so any level of distribution $\theta_0 > 0.934$ suffices under GRH (Section~\ref{sec:variants}).
+  \item Conversely, under GRH \emph{alone} with Lichtman's unconditional sieve constant $C_1 = 6.7814$~\cite{Lichtman2023}, a numerical transfer-operator audit confirms a $2.15\times$ deficit for $K = 3$: holding $C_1 = 6.7814$ fixed would require reducing the outside-mass exceptional-set exponent from $a = 0.335$ (or $2/5$) all the way down to $a < 0.095$. Thus Elliott--Halberstam (or a sieve constant $C_1 \le 4.28$) is genuinely decisive in the present framework.
+\end{enumerate}
+\end{remark}
+
+\subsection{Why the proof is dramatically simpler than \texorpdfstring{$K = 4$}{K = 4} under GRH alone}
+
+Replacing the Bombieri--Vinogradov / Selberg constant $C_1 = 8$ (or Lichtman's $C_1 = 6.7814$) with the Elliott--Halberstam constant $C_1 = 4$ cuts the off-diagonal centered pair-energy factor $(C_1 - 2)/2$ from $3$ down to $1$. Combined with the pure-GRH outside-mass exponent $a = \frac{67}{200} > \frac{1}{3}$ from Droll's cyclic-window Fej\'er and order-$4$ Heath-Brown method~\cite{Droll2026}, this unlocks five simultaneous simplifications:
+\begin{itemize}
+  \item \textbf{Zero subtractions.} We work directly with the raw weighted count $R_3(N, \ell)$ corresponding to the single monomial $z(\alpha)^3$, with no subtracted $r_2$ or $r_1$ terms.
+  \item \textbf{Pure positivity on the singular series.} Because every term in $R_3(N, \ell)$ is positive, dropping all odd squarefree divisors $d \notin \{1, 3, 5, 7\}$ from $\Sing(M) = 2C_0 \sum'_{d \mid M} h(d)$ gives an elementary, uniform lower bound $\frac{961}{720} C_0 > 0.88105$ with \emph{zero} fourth-moment constant $A(2)$ and \emph{zero} case split on $N \bmod 3$.
+  \item \textbf{Unweighted primes.} No modulo-$3$ prime weights $W_\kappa$ and no exponent parity splitting $(u, v)$ are needed.
+  \item \textbf{A $13$-angle $1$-dimensional certificate.} The $4$-dimensional $6{,}456$-facet polytope and $18$-shard majorant of~\cite{Droll2026} collapse to a regular $24$-gon in $\C$ of circumradius $H_0 = \frac{59}{100}$: by conjugation symmetry only $13$ period-$1$ doubling Collatz--Wielandt witnesses on $N = 512$ cells are needed, and the majorant $|w| \le (1 + 10^{-4}) H_0 < \frac{5901}{10000}$ is a three-line trigonometric lemma.
+  \item \textbf{Zero external fourth-moment repo dependency.} Unlike~\cite{Aquila2026}, we do not import the \texttt{TwoFifths} fourth-moment bound; everything follows from Dirichlet GRH and Elliott--Halberstam directly.
+\end{itemize}
+
+\section{Bilinear expansion, Ramanujan model, and four-divisor floor}
+\label{sec:model}
+
+Put $e(t) := e^{2\pi i t}$, let $\Lambda$ be the von Mangoldt function, $\mu$ the M\"obius function, $\varphi$ Euler's totient, and $c_q(n) := \sum_{d \mid \gcd(q, n)} d\,\mu(q / d)$ the integer-valued Ramanujan sum. Let
+\[
+  C_0 := \prod_{p > 2} \left(1 - \frac{1}{(p - 1)^2}\right) = 0.6601618\ldots,
+  \qquad
+  h(d) := \mu^2(d) \prod_{p \mid d} \frac{1}{p - 2} \quad (2 \nmid d),
+\]
+with $h(d) := 0$ when $2 \mid d$, and denote by $o_d := \ord_d(2)$ the multiplicative order of $2$ modulo odd $d \ge 1$ ($o_1 := 1$). For even $N \ge 64$, put $X := N / 2$, $\beta_4 := \frac{4999}{10000}$, and
+\[
+  R_2(N) := \lfloor X^{\beta_4} \rfloor, \qquad
+  g_2(n) := \sum_{q = 1}^{R_2(N)} \frac{\mu(q)}{\varphi(q)}\, c_q(n) = \sum_{\substack{d \mid n \\ 1 \le d \le R_2(N)}} w_d(R_2(N)),
+\]
+where $w_d(R) := d \sum_{1 \le r \le R,\, d \mid r} \frac{\mu(r)\mu(r/d)}{\varphi(r)}$ satisfies $|w_d(R)| \le 3(1 + \log R)^2$ and $W_1(R) := \sum_{d=1}^R |w_d(R)| \le 3 R(1 + \log R)^2$~\cite[Lemma~3.4(i)]{Droll2026}. Set $f_2(n) := \Lambda(n) - g_2(n)$ and define the exponential sums on $\T = \R / \Z$:
+\[
+  F_2(\alpha) := \sum_{n = 1}^N f_2(n) e(n\alpha),
+  \qquad
+  z(\alpha) := \frac{1}{\ell} \sum_{\nu = 1}^{\ell} e(2^\nu \alpha).
+\]
+For $N$ large enough that $\ell = \ell(N) \ge 1$ and $3 \cdot 2^\ell < N$, every shifted target $M = N - 2^{\nu_1} - 2^{\nu_2} - 2^{\nu_3}$ ($1 \le \nu_i \le \ell$) is a positive even integer in $[N - 3\cdot 2^\ell, N - 6]$. Define the von Mangoldt count and its three bilinear pieces
+\begin{align*}
+  R_3(N, \ell) &:= \sum_{\nu_1, \nu_2, \nu_3 = 1}^\ell \sum_{k = 1}^{M - 1} \Lambda(k)\Lambda(M - k), &
+  S_{gg}(N, \ell) &:= \sum_{\nu_1, \nu_2, \nu_3 = 1}^\ell \sum_{k = 1}^{M - 1} g_2(k) g_2(M - k), \\
+  S_{fg}(N, \ell) &:= \sum_{\nu_1, \nu_2, \nu_3 = 1}^\ell \sum_{k = 1}^{M - 1} f_2(k) g_2(M - k), &
+  S_{ff}(N, \ell) &:= \sum_{\nu_1, \nu_2, \nu_3 = 1}^\ell \sum_{k = 1}^{M - 1} f_2(k) f_2(M - k).
+\end{align*}
+
+\begin{lemma}[Bilinear expansion and Fourier orthogonality]
+\label{lem:bilinear}
+Whenever $\ell \ge 1$ and $3 \cdot 2^\ell < N$, we have
+\[
+  R_3(N, \ell) = S_{gg}(N, \ell) + 2 S_{fg}(N, \ell) + S_{ff}(N, \ell),
+\]
+and
+\[
+  S_{ff}(N, \ell) = \ell^3 \operatorname{Re} \int_0^1 F_2(\alpha)^2 z(\alpha)^3 e(-N\alpha)\, d\alpha.
+\]
+\end{lemma}
+
+\begin{proof}
+Substituting $\Lambda = g_2 + f_2$ into each inner convolution and applying the involution $k \mapsto M - k$ on $\{1, \dots, M - 1\}$ yields the first identity. Expanding $(F_2(\alpha))^2 (\ell z(\alpha))^3 e(-N\alpha)$ into a $5$-fold finite sum and integrating $\int_0^1 e(m\alpha)\,d\alpha = \mathbf{1}_{m = 0}$ picks out precisely $k_1 + k_2 = M$ with $1 \le k_1, k_2 \le N$; since $M < N$, this forces $1 \le k_1 \le M - 1$ and $k_2 = M - k_1$. Both identities are kernel-verified in \texttt{LinnikK3/Assembly.lean}.
+\end{proof}
+
+\subsection{Unweighted Ramanujan correlations and four-divisor main term}
+
+Write $\Sing_R(n) := \sum_{q=1}^R \frac{\mu^2(q) c_q(n)}{\varphi(q)^2}$ and $\Sing(n) := \sum_{q=1}^\infty \frac{\mu^2(q) c_q(n)}{\varphi(q)^2}$, which for every positive even $n$ equals $2 C_0 \sum_{d \mid n} h(d)$ with $|\Sing_R(n) - \Sing(n)| \ll \tau(n) (R + 1)^{-1/4}$~\cite[Lemma~6.1(ii)]{Droll2026}. Also put $G(R) := \Sing_R(0) = \sum_{q=1}^R \frac{\mu^2(q)}{\varphi(q)} = (\beta_4 + o(1)) \log N$ at $R = R_2(N)$.
+
+\begin{lemma}[Unweighted model correlations under GRH]
+\label{lem:unweighted-corr}
+Assume Dirichlet GRH \textup{(Definition~\ref{def:grh})}. Let $R = R_2(N) = \lfloor (N/2)^{4999/10000} \rfloor$.
+\begin{enumerate}
+  \item[\textup{(i)}] \emph{Diagonal:} $\sum_{n=1}^N \Lambda(n) g_2(n) = N G(R) + O(W_1(R)\sqrt{N}\log^2 N)$ and $\sum_{n=1}^N g_2(n)^2 = N G(R) + O(W_1(R)^2)$.
+  \item[\textup{(ii)}] \emph{Shifted correlations:} Uniformly for all even $0 < c \le 2^\ell$,
+  \begin{align*}
+    \sum_{k=1}^{N - c} \Lambda(k) g_2(k + c) &= (N - c)\Sing_R(c) + O\bigl(W_1(R)\sqrt{N}\log^2 N\bigr), \\
+    \sum_{k=1}^{N - c} g_2(k) \Lambda(k + c) &= (N - c)\Sing_R(c) + O\bigl(W_1(R)\sqrt{N}\log^2 N\bigr), \\
+    \sum_{k=1}^{N - c} g_2(k) g_2(k + c) &= (N - c)\Sing_R(c) + O\bigl(W_1(R)^2\bigr).
+  \end{align*}
+  \item[\textup{(iii)}] \emph{Additive convolutions:} Uniformly for all even $M \in [N - 3\cdot 2^\ell, N - 6]$,
+  \begin{align*}
+    \sum_{k=1}^{M - 1} g_2(k) g_2(M - k) &= M \Sing_R(M) + O\bigl(W_1(R)^2\bigr) = N \Sing(M) + o(N), \\
+    \sum_{k=1}^{M - 1} f_2(k) g_2(M - k) &= O\bigl(W_1(R)\sqrt{N}\log^2 N + W_1(R)^2\bigr) = o(N).
+  \end{align*}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Expanding $g_2(n) = \sum_{d \mid n,\, d \le R} w_d(R)$ and using the M\"obius-inversion identity $\sum_{q \mid d \le R} \frac{w_d(R)}{d} = \frac{\mu(q)}{\varphi(q)}$ together with $\sum_{q \mid \gcd(d_1, d_2)} c_q(a) = \gcd(d_1, d_2)\mathbf{1}_{\gcd(d_1, d_2) \mid a}$ gives for any interval $I$ of length $|I|$ and any $a \in \Z$:
+\[
+  \sum_{1 \le d_1, d_2 \le R} w_{d_1}(R) w_{d_2}(R) \frac{\mathbf{1}_{\gcd(d_1, d_2) \mid a}}{\operatorname{lcm}(d_1, d_2)}
+  = \sum_{q=1}^R c_q(a)\left(\sum_{\substack{1 \le d \le R \\ q \mid d}} \frac{w_d(R)}{d}\right)^2
+  = \Sing_R(a).
+\]
+Counting solutions to $d_1 \mid k$, $d_2 \mid (\pm k + a)$ on $I$ yields $|I|\Sing_R(a) + O(W_1(R)^2)$ for every $g_2$--$g_2$ correlation (with $a = 0$ giving $G(R)$). For $\Lambda$--$g_2$, expanding $g_2(\pm k + a)$ sums $\sum_{k \in I,\, k \equiv \mp a \pmod d} \Lambda(k)$ against $w_d(R)$: when $\gcd(d, a) = 1$, Dirichlet GRH gives $|I|/\varphi(d) + O(\sqrt{N}\log^2 N)$~\cite[Proposition~3.2(ii)]{Droll2026}; when $\gcd(d, a) > 1$, at most one prime divides $\gcd(d, a)$ in any prime power $p^e \equiv \mp a \pmod d$, contributing $O(\log^2 N)$. Summing against $w_d(R)$ via $\sum_{\gcd(d, a) = 1,\, d \le R} \frac{w_d(R)}{\varphi(d)} = \Sing_R(a)$~\cite[Lemma~3.4(ii)]{Droll2026} produces $|I|\Sing_R(a) + O(W_1(R)\sqrt{N}\log^2 N)$. Since $W_1(R) \ll N^{0.4999}\log^2 N$, both $W_1(R)\sqrt{N}\log^2 N \ll N^{0.9999}\log^4 N$ and $W_1(R)^2 \ll N^{0.9998}\log^4 N$ are $o(N)$. Finally, for $M = N - u$ ($u \le 3\cdot 2^\ell \le \frac{3N}{16\log^2 N}$), $|\Sing_R(M) - \Sing(M)| \ll \tau(M) R^{-1/4} = o(1)$ and $u\Sing(M) \ll u\log\log N = o(N)$, proving (iii).
+\end{proof}
+
+\begin{lemma}[Four-divisor positive singular-series floor]
+\label{lem:four-div}
+For every $d \in \{1, 3, 5, 7\}$, let $P_d(r) := o_d^{-3} \#\{(a, b, c) \in \{0, \dots, o_d - 1\}^3 : 2^a + 2^b + 2^c \equiv r \pmod d\}$. Then uniformly for all residues $r \in \Z / d\Z$,
+\[
+  P_1(r) = 1, \qquad
+  P_3(r) \ge \frac{1}{4}, \qquad
+  P_5(r) \ge \frac{3}{16}, \qquad
+  P_7(r) \ge \frac{1}{9}.
+\]
+Consequently, under Dirichlet GRH, for every $\varepsilon > 0$ and all sufficiently large even $N$,
+\[
+  S_{gg}\bigl(N, \ell(N)\bigr) \ge \left(\frac{881}{1000} - \varepsilon\right) 2 N \ell(N)^3,
+  \qquad
+  \bigl|S_{fg}\bigl(N, \ell(N)\bigr)\bigr| \le \varepsilon \cdot 2 N \ell(N)^3.
+\]
+\end{lemma}
+
+\begin{proof}
+The exact periodic hit counts for $d \in \{1, 3, 5, 7\}$ are listed in Table~\ref{tab:four-div} and verified by pure kernel reduction in \texttt{LinnikK3/DivisorLowerBound.lean}. Since $h(d) \ge 0$ for every odd squarefree $d \ge 1$, positivity gives for every positive even $M$:
+\[
+  \frac{\Sing(M)}{2} = C_0 \sum_{\substack{d \mid M \\ 2 \nmid d}} h(d)
+  \ge C_0 \sum_{d \in \{1, 3, 5, 7\}} h(d)\, \mathbf{1}_{d \mid M}.
+\]
+For each fixed $d \in \{1, 3, 5, 7\}$, as $\nu$ ranges over $\{1, \dots, \ell\}$, each residue class of $\nu \bmod o_d$ occurs $\ell / o_d + O(1)$ times, so
+\[
+  \frac{1}{\ell^3} \sum_{\nu_1, \nu_2, \nu_3 = 1}^\ell \mathbf{1}_{d \mid (N - 2^{\nu_1} - 2^{\nu_2} - 2^{\nu_3})}
+  = P_d(N \bmod d) + O\!\left(\frac{1}{\ell}\right)
+  \ge \min_{r \bmod d} P_d(r) - O\!\left(\frac{1}{\ell}\right).
+\]
+Combining Lemma~\ref{lem:unweighted-corr}(iii) with $C_0 > \frac{6601}{10000}$~\cite[Lemma~6.1(i)]{Droll2026} yields
+\begin{align*}
+  \frac{S_{gg}(N, \ell)}{2 N \ell^3}
+  &\ge C_0 \left(1 + 1\cdot\frac{1}{4} + \frac{1}{3}\cdot\frac{3}{16} + \frac{1}{5}\cdot\frac{1}{9}\right) - o(1) \\
+  &= \frac{961}{720}\, C_0 - o(1)
+  > \frac{961}{720}\cdot\frac{6601}{10000} - o(1)
+  > \frac{881}{1000} - o(1),
+\end{align*}
+while $|S_{fg}(N, \ell)| = o(N \ell^3)$ immediately from Lemma~\ref{lem:unweighted-corr}(iii).
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Exact three-power congruence floors for the four divisors $d \in \{1, 3, 5, 7\}$.}
+\label{tab:four-div}
+\smallskip
+\begin{tabular}{cccccl}
+\toprule
+$d$ & $h(d)$ & $o_d = \ord_d(2)$ & Orbit $\{2^j \bmod d\}$ & $\min_{r \bmod d} P_d(r)$ & Contribution $h(d)\min P_d$ \\
+\midrule
+$1$ & $1$   & $1$ & $\{0\}$           & $1/1$   & $1$ \\
+$3$ & $1$   & $2$ & $\{1, 2\}$        & $2/8 = 1/4$   & $1/4$ \\
+$5$ & $1/3$ & $4$ & $\{1, 2, 4, 3\}$  & $12/64 = 3/16$ & $1/16$ \\
+$7$ & $1/5$ & $3$ & $\{1, 2, 4\}$     & $3/27 = 1/9$  & $1/45$ \\
+\midrule
+\multicolumn{5}{r}{Total $\sum_{d \in \{1, 3, 5, 7\}} h(d)\min_r P_d(r)$} & $961/720 = 1.334722\ldots$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Elliott--Halberstam pair sieve and centered pair energy}
+\label{sec:pair-energy}
+
+\begin{proposition}[Uniform prime-difference sieve under Elliott--Halberstam]
+\label{prop:eh-sieve}
+Assume the Elliott--Halberstam conjecture \textup{(Definition~\ref{def:eh})}. For every $\varepsilon > 0$, there exists $N_0 \ge 4$ such that for all $N \ge N_0$ and every even integer $h$ with $1 \le h \le N / 2$,
+\begin{equation}
+\label{eq:eh-sieve}
+  \sum_{k = 1}^{N - h} \Lambda(k)\Lambda(k + h)
+  \le (4 + \varepsilon) \cdot \frac{6602}{10000}\, N \prod_{\substack{p \mid h \\ p > 2}} \frac{p - 1}{p - 2}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+This is the weighted form of Johnston--Trudgian~\cite[Proposition~3]{JohnstonTrudgian2026}. Fix small $\delta > 0$, set $X := N - h \in [N/2, N]$, and apply the Selberg $\Lambda^2$ upper-bound sieve to $\mathcal{A}' = \{p + h : p \le X,\; \gcd(p, h) = 1\}$ with sifting level $z := \lfloor X^{(1 - \delta)/2} \rfloor$. Optimal Selberg weights $\xi_d$ ($|\xi_d| \le 1$, supported on odd squarefree $d \le z$ coprime to $h$) satisfy
+\[
+  \sum_{\substack{d_1, d_2 \le z \\ \gcd(d_1 d_2, 2h) = 1}} \frac{\xi_{d_1} \xi_{d_2}}{\varphi(\operatorname{lcm}(d_1, d_2))}
+  = \frac{1}{H_h(z)}
+  \le \frac{2 C_0 + o(1)}{\log z} \prod_{\substack{p \mid h \\ p > 2}} \frac{p - 1}{p - 2}
+  = \left(\frac{4}{1 - \delta} + o(1)\right) \frac{C_0}{\log X} \prod_{\substack{p \mid h \\ p > 2}} \frac{p - 1}{p - 2},
+\]
+as in~\cite[Lemma~5.1]{Droll2026}. Expanding the sieve square yields main term $\pi(X) / H_h(z)$ and remainder bounded by
+\[
+  \sum_{1 \le M \le z^2} \tau_3(M)\, \max_{\gcd(a, M) = 1} \left|\pi(X; M, a) - \frac{\pi(X)}{\varphi(M)}\right| + O(z^2 \log N),
+\]
+where $\tau_3(M)$ counts representations $M = \operatorname{lcm}(d_1, d_2)$ (at most $3^{\omega(M)} \le \tau_3(M)$). By Cauchy--Schwarz, the trivial bound $|E(X; M, a)| \le X/M + 2$, and Definition~\ref{def:eh} with $\theta = 1 - \delta$ and $A = 20$,
+\[
+  \sum_{M \le X^{1 - \delta}} \tau_3(M) |E(X; M, a_M)|
+  \ll \left(X \sum_{M \le X} \frac{\tau_3(M)^2}{M}\right)^{1/2} \left(\frac{X}{(\log X)^{20}}\right)^{1/2}
+  \ll \frac{X}{(\log X)^{11/2}},
+\]
+uniformly in $h$. Multiplying by $(\log N)^2$, removing proper prime powers (costing $O(\sqrt{N}\log^2 N)$ uniformly in $h$), choosing $\delta$ sufficiently small, and using $C_0 = 0.6601618\ldots < \frac{6602}{10000}$ proves~\eqref{eq:eh-sieve}.
+\end{proof}
+
+\begin{proposition}[Model main term, cross term, and centered pair energy]
+\label{prop:model-pair}
+Assume Dirichlet GRH \textup{(Definition~\ref{def:grh})} and the Elliott--Halberstam conjecture \textup{(Definition~\ref{def:eh})}. For every $\varepsilon > 0$ and all sufficiently large even $N$ (with $\ell = \ell(N)$),
+\begin{align}
+  S_{gg}(N, \ell) &\ge \left(\frac{881}{1000} - \varepsilon\right) 2 N \ell^3, \label{eq:mp-gg}\\
+  \bigl|S_{fg}(N, \ell)\bigr| &\le \varepsilon \cdot 2 N \ell^3, \label{eq:mp-fg}\\
+  \int_0^1 \bigl|F_2(\alpha)\bigr|^2 \bigl|z(\alpha)\bigr|^2\, d\alpha &\le \left(\frac{1463}{1000} + \varepsilon\right) 2 N. \label{eq:mp-pair}
+\end{align}
+\end{proposition}
+
+\begin{proof}
+Bounds~\eqref{eq:mp-gg} and~\eqref{eq:mp-fg} are Lemma~\ref{lem:four-div}. For~\eqref{eq:mp-pair}, Parseval's identity gives
+\[
+  \int_0^1 |F_2(\alpha)|^2 |z(\alpha)|^2\, d\alpha
+  = \frac{1}{\ell} R_{f_2}(0)
+    + \frac{2}{\ell^2} \sum_{1 \le \nu_2 < \nu_1 \le \ell} R_{f_2}\bigl(2^{\nu_1} - 2^{\nu_2}\bigr),
+\]
+where $R_{f_2}(c) := \sum_{k=1}^{N - c} f_2(k) f_2(k + c)$.
+At $c = 0$, the prime number theorem gives $\sum_{n=1}^N \Lambda(n)^2 = (1 + o(1)) N \log N$, while Lemma~\ref{lem:unweighted-corr}(i) gives $-2\sum \Lambda g_2 + \sum g_2^2 = -(1 + o(1)) N G(R_2) = -(\beta_4 + o(1)) N \log N$, hence
+\[
+  \frac{1}{2 N \ell} R_{f_2}(0)
+  = \frac{1 - \beta_4}{2} \frac{\log N}{\ell} + o(1)
+  = \frac{5001}{20000} \log 2 + o(1).
+\]
+For even $0 < c \le 2^\ell \le \frac{N}{16 \log^2 N}$, combining the unrounded Selberg sieve bound $(4 + \eta) C_0 N \sum_{d \mid c} h(d)$ from the proof of Proposition~\ref{prop:eh-sieve} with Lemma~\ref{lem:unweighted-corr}(ii) (which subtracts $(N - c)\Sing(c) + o(N) = 2 C_0 N \sum_{d \mid c} h(d) + o(N)$) gives, for any fixed $\eta > 0$ and all sufficiently large $N$,
+\[
+  R_{f_2}(c) \le (2 + \eta) C_0 N \sum_{\substack{d \mid c \\ 2 \nmid d}} h(d) + \eta N.
+\]
+
+For every odd squarefree $d \ge 1$, the divisibility $d \mid (2^{\nu_1} - 2^{\nu_2})$ holds if and only if $o_d \mid (\nu_1 - \nu_2)$. Setting $J := \lfloor \ell / o_d \rfloor$, the exact number of pairs $1 \le \nu_2 < \nu_1 \le \ell$ with $o_d \mid (\nu_1 - \nu_2)$ satisfies
+\[
+  2 o_d \sum_{k=1}^J (\ell - k o_d) = \ell^2 - (\ell - J o_d)^2 - J o_d^2 \le \ell^2,
+\]
+so at most $\ell^2 / (2 o_d)$ pairs occur for every $d$ and every $\ell \ge 1$. Summing over $d$ gives
+\[
+  \frac{1}{2 N} \cdot \frac{2}{\ell^2} \sum_{1 \le \nu_2 < \nu_1 \le \ell} R_{f_2}(2^{\nu_1} - 2^{\nu_2})
+  \le \left(1 + \frac{\eta}{2}\right) C_0 R_0 + \frac{\eta}{2},
+\]
+where $R_0 := \sum'_{d \ge 1} \frac{h(d)}{o_d} < \frac{1952}{1000}$~\cite[Lemma~6.2(ii)]{Droll2026} (indeed $R_0 < 1.93656$~\cite{JohnstonTrudgian2026}). Using $C_0 < \frac{6602}{10000}$, $R_0 < \frac{1952}{1000}$, and $\log 2 < \frac{694}{1000}$, we obtain
+\[
+  C_0 R_0 + \frac{5001}{20000} \log 2
+  < \frac{6602}{10000}\cdot\frac{1952}{1000} + \frac{5001}{20000}\cdot\frac{694}{1000}
+  = 1.4622451 < \frac{1463}{1000}.
+\]
+Choosing $\eta$ small completes the proof of~\eqref{eq:mp-pair}.
+\end{proof}
+
+\section{Collatz--Wielandt 24-gon certificate and GRH outside-\texorpdfstring{$L^2$}{L2} mass}
+\label{sec:cw-outside}
+
+Let $M = 24$, $\theta_m := \frac{2\pi m}{24}$ ($0 \le m < 24$), $H_0 := \frac{59}{100}$, and $a := \frac{67}{200} = 0.335 > \frac{1}{3}$. Define the regular $24$-gon
+\[
+  \mathcal{P} := \left\{w \in \C : \operatorname{Re}\bigl(e^{-i\theta_m} w\bigr) \le H_0 \cos\frac{\pi}{24} \quad (0 \le m < 24)\right\}.
+\]
+
+\begin{lemma}[Polygon-in-disk inclusion]
+\label{lem:poly-disk}
+For every $c \ge 0$ and every $w \in c\,\mathcal{P}$, we have $|w| \le c\, H_0$. In particular, $(1 + 10^{-4})\,\mathcal{P} \subseteq \{w \in \C : |w| \le \frac{5901}{10000}\}$.
+\end{lemma}
+
+\begin{proof}
+For $w \ne 0$, pick $m \in \{0, \dots, 23\}$ such that $|\arg w - \theta_m| \le \pi / 24$ modulo $2\pi$. Then $|w|\cos(\pi/24) \le |w|\cos(\arg w - \theta_m) = \operatorname{Re}(e^{-i\theta_m} w) \le c\, H_0 \cos(\pi/24)$; dividing by $\cos(\pi/24) > 0$ gives $|w| \le c\, H_0$. Since $(1 + 10^{-4})\cdot\frac{59}{100} = 0.590059 < \frac{5901}{10000}$, the inclusion follows. Both statements are formally proved in \texttt{LinnikK3/Constants.lean} (\texttt{regular\_polygon\_subset\_disk}, \texttt{dilated\_radius\_lt}).
+\end{proof}
+
+For $\tau > 0$ and angle $\theta \in \R$, define the period-$1$ tilted doubling transfer operator on $1$-periodic functions $f : \R \to \R$:
+\[
+  (\mathcal{L}_{\tau, \theta} f)(y) := \frac{1}{2}\Bigl(
+    e^{\tau\cos(\pi y - \theta)} f\!\left(\frac{y}{2}\right)
+    + e^{-\tau\cos(\pi y - \theta)} f\!\left(\frac{y + 1}{2}\right)
+  \Bigr).
+\]
+If $f > 0$ is bounded and $1$-periodic with $\mathcal{L}_{\tau, \theta} f \le \mu f$, then iterating the adjointness of $\mathcal{L}_{0,0}$ to $y \mapsto 2y \bmod 1$ yields $\int_0^1 \exp\bigl(\tau \sum_{k=0}^{n-1} \cos(2\pi \cdot 2^k y - \theta)\bigr)\,dy \le \frac{\sup f}{\inf f}\, \mu^n$ for all $n \ge 0$.
+
+\begin{proposition}[Certified two-block doubling large-deviation bound]
+\label{prop:cw-measure}
+There exists an absolute constant $C > 0$ such that for all integers $i, j \ge 0$ with $i + j \ge 1$, the two-block doubling average
+\[
+  \mathrm{blk}_{i, j}(y_1, y_2) := \frac{1}{i + j}\left(\sum_{k=0}^{i-1} e(2^k y_1) + \sum_{k=0}^{j-1} e(2^k y_2)\right)
+\]
+satisfies
+\[
+  \meas_{[0, 1]^2}\bigl\{(y_1, y_2) \in [0, 1]^2 : \mathrm{blk}_{i, j}(y_1, y_2) \notin \mathcal{P}\bigr\}
+  \le C \cdot 2^{-(67/200)(i + j)}.
+\]
+\end{proposition}
+
+\begin{proof}
+By complex conjugation symmetry ($y \mapsto -y$ sends $\theta_m$ to $\theta_{24 - m}$), it suffices to exhibit a Collatz--Wielandt certificate $(f_m, \tau_m, \mu_m)$ for each of the $13$ angles $m = 0, 1, \dots, 12$, satisfying $\mathcal{L}_{\tau_m, \theta_m} f_m \le \mu_m f_m$ and $\mu_m \le \exp\bigl(\tau_m r_0 - \frac{67}{200}\log 2\bigr)$ where $r_0 = \frac{29247623}{50000000} \le H_0 \cos(\pi / 24)$.
+
+Partition $[0, 1)$ into $N_{\mathrm{cell}} = 512$ equal cells $[k/512, (k+1)/512)$ and take $f_m$ piecewise constant with strictly positive integer values $h_m[k]$ ($0 \le k < 512$). For output cell $k$, both preimage half-cells under $y \mapsto 2y \bmod 1$ lie inside input cells $\lfloor k / 2 \rfloor$ and $\lfloor k / 2 \rfloor + 256$. Using exact rational brackets $3.14159265358 < \pi < 3.14159265359$, $\log 2 < 0.69315$, order-$36$ Taylor bounds for $\cos$, order-$11$ halving Taylor bounds for $\exp$, and degree-$8$ positive lower Taylor sums for $\exp(s)$ at $s > 0$, we construct exact rational witnesses $(h_m, \tau_m, \mu_m)$ for all $13$ angles (Table~\ref{tab:cw}). Every one of the $13 \times 512 = 6{,}656$ row inequalities and $13$ pressure inequalities is checked in pure kernel arithmetic in \texttt{LinnikK3/CWCertData.lean} (\texttt{allWitnesses\_valid}, $2.58\,\text{s}$). Independence of $y_1, y_2$ on $[0, 1]^2$, Markov's inequality, and a union bound over the $24$ half-spaces yield the stated measure estimate with decay exponent $\min_{0 \le m \le 12} \gamma_m \ge 0.341343 > \frac{67}{200}$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\caption{Exact rational Collatz--Wielandt witnesses for all $13$ non-conjugate angles ($M = 24$, $N_{\mathrm{cell}} = 512$, $r_0 = 29247623/50000000 \le \frac{59}{100}\cos(\pi/24)$).}
+\label{tab:cw}
+\smallskip
+\begin{tabular}{cccccc}
+\toprule
+$m$ & $\tau_m$ & $\mu_m$ (upper) & $\exp_{\mathrm{lo}}(\tau_m r_0 - a\log 2)$ & Pressure slack & Proven $\gamma_m$ \\
+\midrule
+$0$  & $0.75$ & $1.223986$ & $1.229379$ & $+0.005393$ & $0.341343$ \\
+$1$  & $0.75$ & $1.218681$ & $1.229379$ & $+0.010698$ & $0.347609$ \\
+$2$  & $0.90$ & $1.303176$ & $1.342122$ & $+0.038946$ & $0.377484$ \\
+$3$  & $1.30$ & $1.568074$ & $1.695933$ & $+0.127859$ & $0.448085$ \\
+$4$  & $4.15$ & $6.707255$ & $8.983122$ & $+2.275867$ & $0.756493$ \\
+$5$  & $4.15$ & $5.410373$ & $8.983122$ & $+3.572749$ & $1.066486$ \\
+$6$  & $4.15$ & $4.741254$ & $8.983122$ & $+4.241868$ & $1.256944$ \\
+$7$  & $4.15$ & $4.352396$ & $8.983122$ & $+4.630726$ & $1.380403$ \\
+$8$  & $4.15$ & $4.136608$ & $8.983122$ & $+4.846514$ & $1.453764$ \\
+$9$  & $4.15$ & $4.002239$ & $8.983122$ & $+4.980883$ & $1.501405$ \\
+$10$ & $4.15$ & $4.000987$ & $8.983122$ & $+4.982135$ & $1.501856$ \\
+$11$ & $4.15$ & $4.129960$ & $8.983122$ & $+4.853162$ & $1.456085$ \\
+$12$ & $4.15$ & $4.226886$ & $8.983122$ & $+4.756236$ & $1.422617$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proposition}[GRH outside-$L^2$ mass estimate]
+\label{prop:outside-l2}
+Assume Dirichlet GRH \textup{(Definition~\ref{def:grh})}. For every $\varepsilon > 0$, there exists $N_0 \ge 64$ such that for every even $N \ge N_0$ (with $\ell = \ell(N)$),
+\begin{equation}
+\label{eq:outside-l2}
+  \int_{\{\alpha \in [0, 1] : |z(\alpha)| > 5901/10000\}} \bigl|F_2(\alpha)\bigr|^2\, d\alpha \le \varepsilon N.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:poly-disk}, the bad set $E_N := \{\alpha \in [0, 1] : |z(\alpha)| > 5901/10000\}$ is contained in $V_N := \{\alpha \in [0, 1] : z(\alpha) \notin (1 + 10^{-4})\,\mathcal{P}\}$. We follow Droll's cyclic-window Fej\'er and Heath-Brown order-$4$ argument~\cite[Propositions~4.3, 4.7 and Lemma~4.8]{Droll2026}, specialized to our unweighted sum $F_2$ and $1$-dimensional polytope $\mathcal{P}$:
+\begin{enumerate}
+  \item \emph{Cyclic-window Fej\'er row majorants.} For any integer $Z \in [X^{333/2000}, 256 X^{333/1000}]$ ($X = N/2$), set $m := \lfloor \log_2(Z^3) \rfloor \le \ell$. Averaging over the $\ell$ cyclic windows of length $m$ expresses $z(\alpha) = \frac{1}{\ell} \sum_{s=0}^{\ell-1} \mathrm{blk}_{i_s, j_s}(2\alpha, 2^{s+1}\alpha)$ with $i_s + j_s = m$ and $i_s \le s$. By convexity of $(1 + 10^{-4})\mathcal{P}$, convolving the failure indicator of each window with the product Fej\'er kernel $K_{2^{i_s}} \otimes K_{2^{j_s}}$ and lifting back to $\T$ produces a nonnegative trigonometric polynomial $P_\rho(\alpha) = \sum_{|k| \le 4\cdot 2^\ell} \rho(k)e(k\alpha) \ge \mathbf{1}_{V_N}(\alpha)$ whose coefficients obey, via Proposition~\ref{prop:cw-measure} at $a = \frac{67}{200}$,
+  \[
+    Z \rho(0) \ll \ell Z^{-(3a - 1)} = \ell Z^{-1/200},
+    \qquad
+    \frac{1}{Z} \sum_{k \in \Z} |\rho(k)| \ll \ell Z^{-(3a - 1)/2} = \ell Z^{-1/400}.
+  \]
+  \item \emph{Cube-root centered sum $F_1$.} Put $R_1 := \lfloor X^{1/3} \rfloor$ and $F_1(\alpha) := \sum_{n=1}^N (\Lambda(n) - g_{R_1}(n)) e(n\alpha)$. Splitting $V_N$ into the low-level complement (controlled by the GRH square-root major-arc bound and $\meas(V_N) \le X^{-a + o(1)}$) and the high shell $S_X$, applying Heath-Brown's identity of order $4$~\cite{HeathBrown1982} to decompose $F_1$ on $S_X$ into $\ll X^{o(1)}$ bilinear rectangles with side $Z$, and separating high-row points (via GRH moving-window step-progression variance~\cite[Proposition~3.3]{Droll2026}) from low-row points (via the Fej\'er-weighted Schur test against $P_\rho$) yields $\int_{V_N} |F_1(\alpha)|^2\,d\alpha \ll X^{1 - 1/400000} = o(N)$.
+  \item \emph{Cutoff transfer $R_1 \to R_2$.} Since $\|S_{g_2} - S_{g_1}\|_\infty \le X^{2/3 + \eta}$ for every $\eta > 0$~\cite[Lemma~4.8]{Droll2026}, we have
+  \[
+    \int_{V_N} |F_2(\alpha)|^2\,d\alpha
+    \le 2 \int_{V_N} |F_1(\alpha)|^2\,d\alpha
+      + 2 X^{4/3 + 2\eta} \meas(V_N)
+    \ll X^{1 - 1/400000} + X^{4/3 - 67/200 + 3\eta} = o(N),
+  \]
+  choosing $\eta = 10^{-4}$ since $\frac{4}{3} - \frac{67}{200} = \frac{599}{600} < 1$.
+\end{enumerate}
+\end{proof}
+
+\section{Completion of the proof and relaxed-level variants}
+\label{sec:variants}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Fix $\varepsilon := \frac{1}{5000}$. For all sufficiently large even $N$, we have $\ell = \ell(N) \ge 1$, $3\cdot 2^\ell < N$, and both Propositions~\ref{prop:model-pair} and~\ref{prop:outside-l2} hold at tolerance $\varepsilon$. By Lemma~\ref{lem:bilinear},
+\[
+  R_3(N, \ell) = S_{gg}(N, \ell) + 2 S_{fg}(N, \ell)
+    + \ell^3 \operatorname{Re} \int_0^1 F_2(\alpha)^2 z(\alpha)^3 e(-N\alpha)\, d\alpha.
+\]
+Splitting $[0, 1]$ at $|z(\alpha)| > H' := \frac{5901}{10000}$ and using $|z(\alpha)| \le 1$ everywhere gives
+\begin{align*}
+  \left|\operatorname{Re} \int_0^1 F_2(\alpha)^2 z(\alpha)^3 e(-N\alpha)\, d\alpha\right|
+  &\le H' \int_0^1 |F_2(\alpha)|^2 |z(\alpha)|^2\, d\alpha
+     + \int_{\{|z(\alpha)| > H'\}} |F_2(\alpha)|^2\, d\alpha \\
+  &\le \left(\frac{5901}{10000}\left(\frac{1463}{1000} + \frac{1}{5000}\right) \cdot 2 + \frac{1}{5000}\right) N.
+\end{align*}
+Combining with~\eqref{eq:mp-gg} and~\eqref{eq:mp-fg} yields
+\begin{align*}
+  R_3(N, \ell)
+  &\ge \left(2\left(\frac{881}{1000} - \frac{3}{5000} - \frac{5901}{10000}\cdot\frac{7316}{5000}\right) - \frac{1}{5000}\right) N \ell^3 \\
+  &> \frac{31}{1000}\, N \ell^3.
+\end{align*}
+For every target $M = N - 2^{\nu_1} - 2^{\nu_2} - 2^{\nu_3} \le N$, proper prime powers $p^e \le N$ ($e \ge 2$) satisfy $\sum_{k \le N,\, k \text{ not prime}} \Lambda(k) \le \sqrt{N}\log N$, so removing proper prime powers from either slot costs at most $2\sqrt{N}\log^2 N$ per triple $(\nu_1, \nu_2, \nu_3)$ and hence at most $2\sqrt{N}\log^2 N \cdot \ell^3 \le \frac{1}{1000} N \ell^3$ for $N \ge 128000^4$. Therefore
+\[
+  r_3\bigl(N, \ell(N)\bigr) \ge \left(\frac{31}{1000} - \frac{1}{1000}\right) N \ell(N)^3 = \frac{3}{100}\, N \ell(N)^3 > 0,
+\]
+which produces primes $p_1, p_2$ and exponents $1 \le \nu_1, \nu_2, \nu_3 \le \ell(N)$ with $p_1 + p_2 + 2^{\nu_1} + 2^{\nu_2} + 2^{\nu_3} = N$. Every step of this assembly is formally verified with zero \texttt{sorry}s in \texttt{LinnikK3/Assembly.lean} (\texttt{three\_powers\_assembly}).
+\end{proof}
+
+\subsection{Relaxed level of distribution (\texorpdfstring{$\theta_0 > 0.934$}{theta > 0.934})}
+
+If one replaces the unsubtracted monomial $z(\alpha)^3$ by the once-shifted linear combination $z(\alpha)^2(z(\alpha) - b)$ with $b = \frac{1}{10}$ (counting $r_3(N)/\ell^3 - \frac{1}{10} r_2(N)/\ell^2 \le r_3(N)/\ell^3$), the same $1$-dimensional Collatz--Wielandt transfer operator at rate $a = 0.336 > \frac{1}{3}$ certifies $|z(\alpha) - \frac{1}{10}| \le 0.4805$ off a $2^{-a\ell}$ exceptional set. Evaluating the top $10$ odd squarefree major-arc atoms $q \in \{3, 7, 15, 5, 31, 21, 17, 33, 51, 39\}$ explicitly via Khalfalah--Pintz's diagonal bounds $A(1) < 0.27926$, $A(2) < 0.05549$~\cite{KhalfalahPintz2006} gives uniform main-term lower bounds $0.78464$ ($6 \mid N$) and $0.89781$ ($3 \nmid N$). Balancing against $0.4805 \cdot \bigl(\frac{C_1 - 2}{2}(1.27926) + \frac{\log 2}{4}\bigr)$ yields positivity for every difference-sieve constant $C_1 \le 4.282$, corresponding to any uniform level of distribution $\theta_0 > 4 / 4.282 \approx 0.934$ in Definition~\ref{def:eh}.
+
+\section{Lean 4.36.0 formalization and community task architecture}
+\label{sec:lean}
+
+The accompanying repository \texttt{linnik-goldbach-k3-grh-eh} targets Lean~\texttt{v4.36.0} and Mathlib commit \texttt{fc4f59e5}. Table~\ref{tab:lean-modules} summarizes the five locally compiled, zero-\texttt{sorry} modules, all audited via \texttt{\#print axioms} to depend strictly on subsets of \texttt{[propext, Classical.choice, Quot.sound]} (with zero \texttt{native\_decide}, zero \texttt{Float}, and zero custom axioms).
+
+\begin{table}[ht]
+\centering
+\caption{Locally kernel-verified Lean~4.36.0 modules in \texttt{linnik-goldbach-k3-grh-eh}.}
+\label{tab:lean-modules}
+\smallskip
+{\footnotesize
+\begin{tabular}{p{4.8cm}p{7.6cm}p{2.3cm}}
+\toprule
+Module & Proved contents & Axioms \\
+\midrule
+\texttt{LinnikK3/DivisorLowerBound.lean} & $P_d(r)$ floors for $d \in \{1, 3, 5, 7\}$ (\texttt{decide +kernel}) & $\emptyset$ \\
+\texttt{LinnikK3/CWCertData.lean}        & All $13 \times 512$ CW rows \& degree-$8$ pressures (\texttt{decide +kernel}) & \texttt{[propext]} \\
+\texttt{LinnikK3/Constants.lean}         & Exact rational margins \& $M$-gon-in-disk lemma & standard $3$ \\
+\texttt{LinnikK3/Assembly.lean}          & Bilinear split, Fourier orthogonality, prime-power removal, main assembly & standard $3$ \\
+\texttt{LinnikK3/CommunityTask\-Statements.lean} & Verbatim task statements \& definitional closure theorem & standard $3$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+To achieve complete, Mathlib-only end-to-end machine-checked formalization of Theorem~\ref{thm:main} and all four analytic pillars without external dependencies, we published five self-contained coarse-grained formalization tasks under route \texttt{linnik-k3-grh-eh} on \url{https://www.goldbach.tech}. All five tasks ($81$ route files totaling $42{,}789$ lines, packaged together with their $5$ upstream \texttt{goldbach-proofs} dependencies---$12{,}727$ lines---the $5$ local \texttt{LinnikK3} modules---$1{,}689$ lines---and \texttt{VerifyAll.lean} for a self-contained $92$-file, $57{,}246$-line closure over Mathlib~\texttt{fc4f59e5}) have been independently formalized and kernel-verified on \texttt{CGandGameEngineLearner/goldbach-proofs} (\texttt{main}, zero \texttt{sorry}, zero custom axioms, \texttt{uses\_grh=false}) and compiled locally in Lean~4.36.0:
+\begin{enumerate}
+  \item \texttt{L-goldbach-linnik-k3-eh-pair-sieve} (\textbf{proved}, \texttt{moonriselin}, $1{,}951$ lines, commit \texttt{fc6f538bd819}): Proposition~\ref{prop:eh-sieve} (EH $\implies C_1 = 4 + \varepsilon$ Selberg sieve).
+  \item \texttt{L-goldbach-linnik-k3-cw-polytope-measure} (\textbf{proved}, \texttt{shiji-zuo}, $1{,}151$ lines, commit \texttt{24cbb2ed9669}): Proposition~\ref{prop:cw-measure} (unconditional $13$-angle $24$-gon measure bound at rate $67/200$).
+  \item \texttt{L-goldbach-linnik-k3-grh-outside-l2-mass} (\textbf{proved}, \texttt{kronos-00}, $32$ files / $14{,}800$ lines, commit \texttt{09cbd2520500}): Proposition~\ref{prop:outside-l2} (GRH outside-$L^2$ mass on $\{|z| > 5901/10000\}$).
+  \item \texttt{L-goldbach-linnik-k3-grh-model-and-pair-energy} (\textbf{proved}, \texttt{laoshucike}, $14$ files / $9{,}239$ lines, commit \texttt{975dfd9a296e}): Proposition~\ref{prop:model-pair} (GRH + EH four-divisor floor, cross term, and centered pair energy).
+  \item \texttt{L-goldbach-linnik-k3-three-powers-grh-eh} (\textbf{proved}, \texttt{shiji-zuo}, $33$ files / $15{,}648$ lines, commit \texttt{a91cbd5946b2}): Theorem~\ref{thm:main} (end-to-end quantitative and existential $K = 3$ closure under GRH + EH).
+\end{enumerate}
+
+\section*{Acknowledgments}
+
+We warmly thank the \url{https://www.goldbach.tech} collaborative formalization platform (\texttt{CGandGameEngineLearner/\allowbreak goldbach-proofs}) and community contributors \texttt{moonriselin} (\texttt{LinnikK3Eh\allowbreak PairSieve}), \texttt{shiji-zuo} (\texttt{LinnikK3Cw\allowbreak PolytopeMeasure}, \texttt{LinnikK3Three\allowbreak PowersGrhEh}), \texttt{kronos-00} (\texttt{LinnikK3Grh\allowbreak OutsideL2Mass}), and \texttt{laoshucike} (\texttt{LinnikK3Grh\allowbreak ModelAndPairEnergy}) for independently formalizing and kernel-verifying all five tasks (100\% end-to-end closure) of route \texttt{linnik-k3-grh-eh} in Lean~4.36.0.
+
+\begin{thebibliography}{99}
+
+\bibitem{Alpoge2026}
+L.~Alp\"oge, Announcement of a formal proof of the Riemann hypothesis and Generalized Riemann Hypothesis in Lean~4 (\texttt{grh-lean}), November 2026.
+
+\bibitem{Aquila2026}
+W.~Aquila, \emph{Four powers of two in the Linnik--Goldbach problem under GRH}, \texttt{hexagon:2612.00021v1}, December 2026.
+
+\bibitem{Droll2026}
+A.~D.~Droll (with Claude, Gemini and GPT), \emph{Every sufficiently large even integer is a sum of two primes and four powers of two}, Zenodo preprint \texttt{doi:10.5281/zenodo.24658988} and Lean~4 repository \texttt{goldbach-frontier} \texttt{doi:10.5281/zenodo.24657047}, November 2026.
+
+\bibitem{Gallagher1975}
+P.~X.~Gallagher, \emph{Primes and powers of $2$}, Invent.\ Math.\ \textbf{29} (1975), 125--142.
+
+\bibitem{HeathBrown1982}
+D.~R.~Heath-Brown, \emph{Prime numbers in short intervals and a generalized Vaughan identity}, Canad.\ J.\ Math.\ \textbf{34} (1982), 1365--1377.
+
+\bibitem{HeathBrownPuchta2002}
+D.~R.~Heath-Brown and J.-C.~Puchta, \emph{Integers represented as a sum of primes and powers of two}, Asian J.\ Math.\ \textbf{6} (2002), 535--566.
+
+\bibitem{JohnstonTrudgian2026}
+D.~R.~Johnston and T.~Trudgian, \emph{An update on the Linnik--Goldbach problem}, \texttt{arXiv:2605.17825v2}, 2026.
+
+\bibitem{KhalfalahPintz2006}
+A.~Khalfalah and J.~Pintz, \emph{On the representation of Goldbach numbers by a bounded number of powers of two}, in Elementare und analytische Zahlentheorie, Franz Steiner Verlag, 2006, 129--142.
+
+\bibitem{LiLiu2026}
+H.~Li and Z.~Liu, \emph{$6$ powers of $2$ in the Linnik--Goldbach problem}, \texttt{arXiv:2610.15784v1}, 2026.
+
+\bibitem{Lichtman2023}
+J.~D.~Lichtman, \emph{Primes in arithmetic progressions to large moduli, and Goldbach beyond the square-root barrier}, \texttt{arXiv:2309.08522}, 2023.
+
+\bibitem{Linnik1951}
+Yu.~V.~Linnik, \emph{Prime numbers and powers of two}, Trudy Mat.\ Inst.\ Steklov.\ \textbf{38} (1951), 152--169.
+
+\bibitem{Linnik1953}
+Yu.~V.~Linnik, \emph{Addition of prime numbers with powers of one and the same number}, Mat.\ Sb.\ (N.S.) \textbf{32(74)} (1953), 3--60.
+
+\bibitem{LiuLiuWang1999}
+J.~Liu, M.-C.~Liu, and T.~Wang, \emph{On the almost Goldbach problem of Linnik}, J.\ Th\'eor.\ Nombres Bordeaux \textbf{11} (1999), 133--147.
+
+\bibitem{PintzRuzsa2003}
+J.~Pintz and I.~Z.~Ruzsa, \emph{On Linnik's approximation to Goldbach's problem, I}, Acta Arith.\ \textbf{109} (2003), 169--194.
+
+\bibitem{PintzRuzsa2020}
+J.~Pintz and I.~Z.~Ruzsa, \emph{On Linnik's approximation to Goldbach's problem, II}, Acta Math.\ Hungar.\ \textbf{161} (2020), 569--582.
+
+\end{thebibliography}
+
+\end{document}

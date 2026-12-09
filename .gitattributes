@@ -1,0 +1,2 @@
+# Keep every tracked file byte-identical to the verified snapshots (SHA-256 manifests in tasks/).
+* -text

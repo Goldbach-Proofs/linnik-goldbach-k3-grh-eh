@@ -1,0 +1,54 @@
+name = "linnik_goldbach_k3_grh_eh"
+version = "0.1.0"
+keywords = ["math", "number-theory", "analytic-number-theory", "goldbach", "linnik", "lean4"]
+defaultTargets = ["LinnikK3", "Conjectures", "VerifyAll", "Audit"]
+allowNonModules = true
+
+# Mathlib pinned to the exact commit verified on CGandGameEngineLearner/goldbach-proofs
+# (Lean v4.36.0 release). Change lean-toolchain and this rev together or neither.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "LinnikK3"
+srcDir = "lean"
+globs = ["LinnikK3.+"]
+allowNonModules = true
+
+[[lean_lib]]
+name = "Conjectures"
+srcDir = "lean"
+globs = ["Conjectures.+"]
+allowNonModules = true
+
+[[lean_lib]]
+name = "VerifyAll"
+srcDir = "lean"
+roots = ["VerifyAll"]
+allowNonModules = true
+
+# Extended audit: route theorems, the EH-only corollary, and the vendored GRH theorems.
+[[lean_lib]]
+name = "Audit"
+srcDir = "lean"
+roots = ["Audit"]
+allowNonModules = true
+
+# The completed GRH adaptation (Migrated/lsernau/grh-lean/grh_show_term), built as modules of
+# this package so the EH-only corollary can import Main, Statements, Lib.* and New.*.
+# Same wiring as CGandGameEngineLearner/goldbach-proofs (lean/lakefile.toml).
+[[lean_lib]]
+name = "GRH"
+srcDir = "Migrated/lsernau/grh-lean/grh_show_term/src"
+globs = ["Lib.+", "New.+", "Main", "Statements"]
+roots = ["Main", "Statements"]
+moreLeanArgs = ["--tstack=400000"]
+
+[lean_lib.leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+pp.unicode.fun = true
+maxHeartbeats = 4000000

@@ -1,0 +1,117 @@
+{
+  "desk": "goldbach",
+  "tasks": [
+    {
+      "id": "L-goldbach-linnik-k3-eh-pair-sieve",
+      "desk": "goldbach",
+      "route_id": "linnik-k3-grh-eh",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "assumptions": [],
+      "depends_on": [],
+      "imports": [],
+      "source": "linnik-goldbach-k3-grh-eh/paper/linnik_goldbach_k3_grh_eh.tex#prop:eh-sieve",
+      "statement": "(∀ θ A : ℝ, 0 < θ → θ < 1 → 0 < A → ∃ C : ℝ, 0 < C ∧ ∀ X : ℕ, 3 ≤ X → ∀ a : ℕ → ℕ, (∀ d : ℕ, 1 ≤ d → Nat.Coprime (a d) d) → Finset.sum (Finset.Icc 1 ⌊(X : ℝ) ^ θ⌋₊) (fun d => |((((Finset.Icc 1 X).filter (fun p => Nat.Prime p ∧ p % d = a d % d)).card : ℝ) - (((Finset.Icc 1 X).filter Nat.Prime).card : ℝ) / (Nat.totient d : ℝ))|) ≤ C * (X : ℝ) / (Real.log (X : ℝ)) ^ A) → ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, 4 ≤ N₀ ∧ ∀ N h : ℕ, N₀ ≤ N → Even h → 1 ≤ h → 2 * h ≤ N → Finset.sum (Finset.Icc 1 (N - h)) (fun k => ArithmeticFunction.vonMangoldt k * ArithmeticFunction.vonMangoldt (k + h)) ≤ (4 + ε) * (6602 / 10000 : ℝ) * (N : ℝ) * Finset.prod (h.primeFactors.filter (fun p => 2 < p)) (fun p => ((p : ℝ) - 1) / ((p : ℝ) - 2))",
+      "plain_statement": {
+        "zh": "给素数差对的噪声“封顶”：在 Elliott–Halberstam 猜想下把孪生素数筛常数从 8 压到 4（K = 3 拼图 1/5）",
+        "en": "Capping Prime-Pair Noise: Cutting the Twin-Prime Sieve Constant from 8 to 4 under Elliott–Halberstam (K = 3 Puzzle 1/5)"
+      },
+      "brief": {
+        "zh": "【科普导读】强哥德巴赫猜想问的是“每个大偶数都能写成两个素数之和”（1+1）。如果一时够不到 1+1，退一步允许再添 K 个 2 的幂（N = p₁ + p₂ + 2^{ν₁} + … + 2^{ν_K}），就是著名的 Linnik–Goldbach 问题——70 多年来，世界纪录从 200 一路被压到 13 → 7 → 6 → 5 → 4。今年 5 月 Johnston–Trudgian 在 Elliott–Halberstam（EH）猜想下做到 K = 4，但哪怕叠上广义黎曼猜想（GRH）也被卡在 K = 4。本路线把 K 从 4 压到 3！在圆法证明里，误差项主要来自“相差固定偶数 h 的素数对”能撞车多少次；本题负责把这层噪声的上限从经典筛法的 8 砍半压到 EH 给出的极限常数 4，为 K = 3 腾出关键空间。\n【技术证明路线】大颗粒支柱 1/4（条件于 Elliott–Halberstam）：假设 EH 对任意 0 < θ < 1、A > 0 成立，证明对所有足够大 N 与偶数 1 ≤ h ≤ N/2 均匀成立 ∑_{1 ≤ k ≤ N - h} Λ(k)Λ(k + h) ≤ (4 + ε)(6602/10000) N ∏_{p|h, p>2} (p - 1)/(p - 2)（对应孪生素数常数 C₀ = 0.6601618... < 6602/10000 与筛常数 C₁ = 4）。证法：在筛水平 z = ⌊(N - h)^{(1-δ)/2}⌋ 上用标准 Selberg Λ² 上界筛，配合 Cauchy–Schwarz 处理 ∑_{M ≤ z²} τ₃(M)|E(N - h; M, -h)| 误差项（取 EH 的 A = 20）并去除高次素数幂。",
+        "en": "[Plain Guide] Strong Goldbach asks whether every large even number is a sum of two primes (1+1). Relaxing this by allowing K extra powers of two (N = p₁ + p₂ + 2^{ν₁} + ... + 2^{ν_K}) gives the classic Linnik–Goldbach problem, whose record has dropped over 70 years from 200 to 13, 7, 6, 5, and recently 4. In May 2026 Johnston and Trudgian reached K = 4 under the Elliott–Halberstam (EH) conjecture, but even with GRH their framework stopped short of K = 3. This route breaks through to K = 3! In the circle method, the main noise comes from how often two primes can differ by a fixed even gap h; this pillar halves that noise ceiling from the classical constant 8 down to the EH constant 4.\n[Proof Blueprint] Coarse-grained pillar 1/4 (conditional on Elliott–Halberstam): assuming EH for all 0 < θ < 1 and A > 0, prove uniformly for all large N and even 1 ≤ h ≤ N/2 that ∑_{1 ≤ k ≤ N - h} Λ(k)Λ(k + h) ≤ (4 + ε)(6602/10000) N ∏_{p|h, p>2} (p - 1)/(p - 2) (using C₀ = 0.6601618... < 6602/10000 and C₁ = 4). Apply the Selberg Λ² upper-bound sieve at level z = ⌊(N - h)^{(1-δ)/2}⌋, bound ∑_{M ≤ z²} τ₃(M)|E(N - h; M, -h)| via Cauchy–Schwarz + EH (A = 20), and remove proper prime powers."
+      }
+    },
+    {
+      "id": "L-goldbach-linnik-k3-cw-polytope-measure",
+      "desk": "goldbach",
+      "route_id": "linnik-k3-grh-eh",
+      "program": "foundation",
+      "role": "lemma",
+      "parallel": true,
+      "assumptions": [],
+      "depends_on": [],
+      "imports": [],
+      "source": "linnik-goldbach-k3-grh-eh/paper/linnik_goldbach_k3_grh_eh.tex#prop:cw-measure",
+      "statement": "∃ C : ℝ, 0 < C ∧ ∀ i j : ℕ, 1 ≤ i + j → let e : ℝ → ℂ := fun t => Complex.exp (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I); let blk : ℝ × ℝ → ℂ := fun p => (((i + j : ℕ) : ℝ) : ℂ)⁻¹ * (Finset.sum (Finset.range i) (fun k => e (((2 ^ k : ℕ) : ℝ) * p.1)) + Finset.sum (Finset.range j) (fun k => e (((2 ^ k : ℕ) : ℝ) * p.2))); let inPoly : ℂ → Prop := fun w => ∀ m : Fin 24, (Complex.exp ((-(2 * Real.pi * (m : ℝ) / 24 : ℝ) : ℂ) * Complex.I) * w).re ≤ (59 / 100 : ℝ) * Real.cos (Real.pi / 24); MeasureTheory.volume {p : ℝ × ℝ | p.1 ∈ Set.Icc (0 : ℝ) 1 ∧ p.2 ∈ Set.Icc (0 : ℝ) 1 ∧ ¬inPoly (blk p)} ≤ ENNReal.ofReal (C * (2 : ℝ) ^ (-(67 / 200 : ℝ) * ((i + j : ℕ) : ℝ)))",
+      "plain_statement": {
+        "zh": "用 24 边形抓出“异常共振频率”：2 的幂指数和的大偏差测度界（无条件基础引理，K = 3 拼图 2/5）",
+        "en": "Trapping Resonant Frequencies with a 24-Gon: Large-Deviation Measure Bound for Powers of Two (Unconditional, K = 3 Puzzle 2/5)"
+      },
+      "brief": {
+        "zh": "【科普导读】在 Linnik–Goldbach 的 K = 3 攻关中，我们需要看清“2 的幂序列”在圆周频率 α 上的波形 z(α) = ℓ⁻¹ ∑ e(2^ν α) 有多容易突然冲高。大多数频率上，这些波彼此抵消，振幅不会超过 0.59；真正麻烦的是极少数让振幅冲破 0.59 的“共振坏频率”。本题无条件证明：只要用一个复平面上的正 24 边形（内含于半径 0.59 的圆盘）把正常区域框住，波幅跑出 24 边形的坏频率总占比会以 2^{-(67/200)m} 的指数速度塌缩——关键在于指数 67/200 = 0.335 严格突破了 1/3 临界线，这是后续无需依赖任何外部四次矩仓库、纯靠 GRH 就能清空坏频率的发动机。\n【技术证明路线】大颗粒支柱 2/4（完全无条件）：对正 24 边形 𝒫 = {w ∈ ℂ : ∀ m < 24, Re(e^{-2πim/24} w) ≤ (59/100) cos(π/24)}，证明双块加倍均值 blk(y₁, y₂) 落出 𝒫 的二维测度 ≤ C · 2^{-(67/200)(i+j)}。由复共轭对称仅需 13 个方向的一维周期 1 加倍转移算子 Collatz–Wielandt 证书（已在本地仓库 linnik-goldbach-k3-grh-eh 的 LinnikK3/CWCertData.lean 中以 N = 512 格点、0-sorry 纯内核 decide +kernel 核验完毕，最坏角度衰减率 γ ≥ 0.3413 > 67/200），配以 Markov 不等式与乘积独立性即得。",
+        "en": "[Plain Guide] To prove K = 3 in Linnik–Goldbach, we must control how often the wave generated by powers of two, z(α) = ℓ⁻¹ ∑ e(2^ν α), spikes in amplitude. At almost every frequency α, the terms cancel and stay inside radius 0.59; only a tiny set of resonant frequencies spikes higher. This unconditional lemma traps the safe zone inside a regular 24-gon of circumradius 0.59 and proves that escaping frequencies shrink exponentially fast like 2^{-(67/200)m}. Crucially, 67/200 = 0.335 strictly beats the 1/3 threshold, enabling a self-contained GRH elimination of the bad set with no external fourth-moment repo.\n[Proof Blueprint] Coarse-grained pillar 2/4 (unconditional): for 𝒫 = {w ∈ ℂ : ∀ m < 24, Re(e^{-2πim/24} w) ≤ (59/100) cos(π/24)} ⊂ {|w| ≤ 59/100}, prove the 2D Lebesgue measure where blk(y₁, y₂) ∉ 𝒫 is ≤ C · 2^{-(67/200)(i+j)}. By complex conjugation symmetry only 13 period-1 doubling Collatz–Wielandt witnesses are needed (already kernel-verified on N = 512 cells in LinnikK3/CWCertData.lean with worst-angle γ ≥ 0.3413 > 67/200), followed by Markov's inequality and independence."
+      }
+    },
+    {
+      "id": "L-goldbach-linnik-k3-grh-outside-l2-mass",
+      "desk": "goldbach",
+      "route_id": "linnik-k3-grh-eh",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "assumptions": [],
+      "depends_on": [
+        "L-goldbach-linnik-k3-cw-polytope-measure"
+      ],
+      "imports": [],
+      "source": "linnik-goldbach-k3-grh-eh/paper/linnik_goldbach_k3_grh_eh.tex#prop:outside-l2",
+      "statement": "by\n  classical\n  exact (∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (s : ℂ), 0 < s.re → s.re < 1 → DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2) → ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, 64 ≤ N₀ ∧ ∀ N : ℕ, N₀ ≤ N → Even N → let e : ℝ → ℂ := fun t => Complex.exp (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I); let R₂ : ℕ := ⌊((N / 2 : ℕ) : ℝ) ^ (4999 / 10000 : ℝ)⌋₊; let c_ram : ℕ → ℕ → ℤ := fun q n => Finset.sum (Nat.divisors (Nat.gcd q n)) (fun d => (d : ℤ) * (ArithmeticFunction.moebius (q / d) : ℤ)); let g₂ : ℕ → ℝ := fun n => Finset.sum (Finset.Icc 1 R₂) (fun q => ((ArithmeticFunction.moebius q : ℤ) : ℝ) / (Nat.totient q : ℝ) * (c_ram q n : ℝ)); let F₂ : ℝ → ℂ := fun α => Finset.sum (Finset.Icc 1 N) (fun n => ((ArithmeticFunction.vonMangoldt n - g₂ n : ℝ) : ℂ) * e ((n : ℝ) * α)); let ℓ : ℕ := ⌊Real.log ((N : ℝ) / (16 * (Real.log (N : ℝ)) ^ 2)) / Real.log 2⌋₊; let z : ℝ → ℂ := fun α => ((ℓ : ℝ) : ℂ)⁻¹ * Finset.sum (Finset.Icc 1 ℓ) (fun ν => e (((2 ^ ν : ℕ) : ℝ) * α)); intervalIntegral (fun α : ℝ => if (5901 / 10000 : ℝ) < ‖z α‖ then ‖F₂ α‖ ^ 2 else 0) (0 : ℝ) 1 MeasureTheory.volume ≤ ε * (N : ℝ)",
+      "plain_statement": {
+        "zh": "清空“坏频率”上的素数误差能量：GRH 下 |z(α)| > 0.5901 外部集的 o(N) 能量估计（K = 3 拼图 3/5）",
+        "en": "Sweeping Away Bad-Frequency Prime Noise: GRH o(N) Energy Bound on {|z(α)| > 0.5901} (K = 3 Puzzle 3/5)"
+      },
+      "brief": {
+        "zh": "【科普导读】拼图第 2 块已经把“2 的幂波形冲高超过 0.59”的坏频率压缩到了极稀薄的集合（测度小于 N^{-0.335}）。但坏频率再少，万一素数的随机波动刚好全扎堆在这些坏点上，还是会把主项掀翻。本题在广义黎曼猜想（GRH）下证明：素数减去拉马努金近似模型后的“纯随机误差波”F₂(α)，落在坏频率集 {|z(α)| > 0.5901} 上的总能量相对于主项几乎为零（o(N)），彻底把坏频率清场。而且本路线完全不需要模 3 素数加权，也不依赖外部 TwoFifths 仓库。\n【技术证明路线】大颗粒支柱 3/4（纯 GRH，无加权 Λ）：对中心化素数和 F₂(α) = ∑_{n≤N} (Λ(n) - g_{R₂}(n)) e(nα)（截断 R₂ = ⌊(N/2)^{4999/10000}⌋），证明 ∫_{|z(α)| > 5901/10000} |F₂(α)|² dα = o(N)。证法：利用 (1 + 10⁻⁴)𝒫 ⊂ {|w| ≤ 5901/10000}，从题 2 的 a = 67/200 > 1/3 双块测度界构造长度 m = ⌊log₂(Z³)⌋ 的循环窗口 Fejér 行控制多项式（3a - 1 = 1/200 > 0），结合 4 阶 Heath-Brown 恒等式、Fejér 加权 Schur 检验与 GRH 移动窗口步进方差在 R₁ = ⌊X^{1/3}⌋ 上得幂次节省，再由 ‖S_{g₂} - S_{g₁}‖_∞ ≤ X^{2/3+η} 转移到 R₂。",
+        "en": "[Plain Guide] Puzzle 2 showed that frequencies where the powers-of-two wave spikes above 0.59 are exponentially rare (measure < N^{-0.335}). Still, we must rule out the conspiracy where prime fluctuations concentrate onto those rare bad frequencies. Assuming GRH, this pillar proves that the centered prime error wave F₂(α) carries negligible total L² energy (o(N)) on {|z(α)| > 0.5901}, completely clearing out the bad frequencies—with unweighted primes and zero external TwoFifths dependency.\n[Proof Blueprint] Coarse-grained pillar 3/4 (pure Dirichlet GRH, unweighted Λ): prove ∫_{‖z(α)‖ > 5901/10000} ‖F₂(α)‖² dα = o(N) at cutoff R₂ = ⌊(N/2)^{4999/10000}⌋. Using (1 + 10⁻⁴)𝒫 ⊂ {|w| ≤ 5901/10000} and task 2's a = 67/200 > 1/3 deviation bound, build cyclic-window Fejér row majorants (3a - 1 = 1/200 > 0), apply Heath-Brown's order-4 identity, Fejér-weighted Schur test, and GRH moving-window step-progression variance on F₁ (R₁ = ⌊X^{1/3}⌋), then transfer to R₂ via ‖S_{g₂} - S_{g₁}‖_∞ ≤ X^{2/3+η}."
+      }
+    },
+    {
+      "id": "L-goldbach-linnik-k3-grh-model-and-pair-energy",
+      "desk": "goldbach",
+      "route_id": "linnik-k3-grh-eh",
+      "program": "grh",
+      "role": "conditional",
+      "parallel": true,
+      "assumptions": [],
+      "depends_on": [
+        "L-goldbach-linnik-k3-eh-pair-sieve"
+      ],
+      "imports": [],
+      "source": "linnik-goldbach-k3-grh-eh/paper/linnik_goldbach_k3_grh_eh.tex#prop:model-pair",
+      "statement": "(∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (s : ℂ), 0 < s.re → s.re < 1 → DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2) → (∀ θ A : ℝ, 0 < θ → θ < 1 → 0 < A → ∃ C : ℝ, 0 < C ∧ ∀ X : ℕ, 3 ≤ X → ∀ a : ℕ → ℕ, (∀ d : ℕ, 1 ≤ d → Nat.Coprime (a d) d) → Finset.sum (Finset.Icc 1 ⌊(X : ℝ) ^ θ⌋₊) (fun d => |((((Finset.Icc 1 X).filter (fun p => Nat.Prime p ∧ p % d = a d % d)).card : ℝ) - (((Finset.Icc 1 X).filter Nat.Prime).card : ℝ) / (Nat.totient d : ℝ))|) ≤ C * (X : ℝ) / (Real.log (X : ℝ)) ^ A) → ∀ ε : ℝ, 0 < ε → ∃ N₀ : ℕ, 64 ≤ N₀ ∧ ∀ N : ℕ, N₀ ≤ N → Even N → let e : ℝ → ℂ := fun t => Complex.exp (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I); let R₂ : ℕ := ⌊((N / 2 : ℕ) : ℝ) ^ (4999 / 10000 : ℝ)⌋₊; let c_ram : ℕ → ℕ → ℤ := fun q n => Finset.sum (Nat.divisors (Nat.gcd q n)) (fun d => (d : ℤ) * (ArithmeticFunction.moebius (q / d) : ℤ)); let g₂ : ℕ → ℝ := fun n => Finset.sum (Finset.Icc 1 R₂) (fun q => ((ArithmeticFunction.moebius q : ℤ) : ℝ) / (Nat.totient q : ℝ) * (c_ram q n : ℝ)); let f₂ : ℕ → ℝ := fun n => ArithmeticFunction.vonMangoldt n - g₂ n; let F₂ : ℝ → ℂ := fun α => Finset.sum (Finset.Icc 1 N) (fun n => (f₂ n : ℂ) * e ((n : ℝ) * α)); let ℓ : ℕ := ⌊Real.log ((N : ℝ) / (16 * (Real.log (N : ℝ)) ^ 2)) / Real.log 2⌋₊; let z : ℝ → ℂ := fun α => ((ℓ : ℝ) : ℂ)⁻¹ * Finset.sum (Finset.Icc 1 ℓ) (fun ν => e (((2 ^ ν : ℕ) : ℝ) * α)); let S_gg : ℝ := Finset.sum (Finset.Icc 1 ℓ) (fun ν₁ => Finset.sum (Finset.Icc 1 ℓ) (fun ν₂ => Finset.sum (Finset.Icc 1 ℓ) (fun ν₃ => let M := N - 2 ^ ν₁ - 2 ^ ν₂ - 2 ^ ν₃; Finset.sum (Finset.Icc 1 (M - 1)) (fun k => g₂ k * g₂ (M - k))))); let S_fg : ℝ := Finset.sum (Finset.Icc 1 ℓ) (fun ν₁ => Finset.sum (Finset.Icc 1 ℓ) (fun ν₂ => Finset.sum (Finset.Icc 1 ℓ) (fun ν₃ => let M := N - 2 ^ ν₁ - 2 ^ ν₂ - 2 ^ ν₃; Finset.sum (Finset.Icc 1 (M - 1)) (fun k => f₂ k * g₂ (M - k))))); ((881 / 1000 - ε) * (2 * (N : ℝ) * (ℓ : ℝ) ^ 3) ≤ S_gg) ∧ (|S_fg| ≤ ε * (2 * (N : ℝ) * (ℓ : ℝ) ^ 3)) ∧ (intervalIntegral (fun α : ℝ => ‖F₂ α‖ ^ 2 * ‖z α‖ ^ 2) (0 : ℝ) 1 MeasureTheory.volume ≤ (1463 / 1000 + ε) * (2 * (N : ℝ)))",
+      "plain_statement": {
+        "zh": "算清主项“底盘”与总噪声“账本”：四因子正下界（≥ 0.881）与中心化对能量上限（≤ 1.463）（K = 3 拼图 4/5）",
+        "en": "Securing the Main-Term Floor (≥ 0.881) and Centered Noise Budget (≤ 1.463) via Four Divisors (K = 3 Puzzle 4/5)"
+      },
+      "brief": {
+        "zh": "【科普导读】把坏频率清场之后，K = 3 能否成立就变成一道小学就能算清的收支账：主项“收入”必须严格大于好频率上的噪声“支出”。这道题的一个惊艳化简在于：因为我们不做任何减项，素数模型的奇异级数每一项都是正的，只保留 1、3、5、7 这 4 个最简单的除数，就对所有偶数 N 一致兜住了 ≥ 0.881 的主项底盘（不需要按 N mod 3 分情形，也不用算复杂的四次矩常数 A(2)）；同时把题 1 的 EH 筛常数 4 扣去主模型后，噪声总能量被压在 ≤ 1.463。这样 0.881 > 0.5901 × 1.463 = 0.8633，净赚正余量！\n【技术证明路线】大颗粒支柱 4/4（GRH + Elliott–Halberstam）：对无加权拉马努金模型 g₂（截断 R₂ = ⌊(N/2)^{4999/10000}⌋）与 f₂ = Λ - g₂ 一次性证明：(1) S_{gg} ≥ (881/1000 - ε)(2Nℓ³)——由 𝔖(M) = 2C₀ ∑'_{d|M} h(d) 的纯正性，仅留 d ∈ {1, 3, 5, 7}（周期 1, 2, 4, 3 的最小命中率已在本地 LinnikK3/DivisorLowerBound.lean 核验）即得 (961/720) C₀ > 0.88105 > 881/1000；(2) |S_{fg}| ≤ ε(2Nℓ³)（GRH 误差 W₁(R₂)√N log² N = o(N)）；(3) ∫₀¹ |F₂|²|z|² ≤ (1463/1000 + ε)(2N)（由题 1 的 C₁ = 4 扣去模型得 C₀ R₀ + ((1 - β₄)/2) log 2 < 1.46225 < 1463/1000）。",
+        "en": "[Plain Guide] Once bad frequencies are cleared, proving K = 3 reduces to a simple balance sheet: main-term income must strictly exceed good-frequency noise. A striking simplification of this route is that, because we use zero subtractions, every term in the singular series is positive—keeping just the four tiny divisors d ∈ {1, 3, 5, 7} already secures a uniform main-term floor ≥ 0.881 for all even N (no N mod 3 split, no A(2) fourth-moment tail!). Meanwhile, subtracting the model from task 1's EH sieve constant 4 caps total centered noise at ≤ 1.463, leaving a clean surplus: 0.881 > 0.5901 × 1.463 = 0.8633!\n[Proof Blueprint] Coarse-grained pillar 4/4 (GRH + Elliott–Halberstam): for unweighted g₂ at cutoff R₂ = ⌊(N/2)^{4999/10000}⌋ and f₂ = Λ - g₂, prove: (1) S_{gg} ≥ (881/1000 - ε)(2Nℓ³) by dropping all d ∉ {1, 3, 5, 7} (verified in LinnikK3/DivisorLowerBound.lean, giving (961/720)C₀ > 0.88105); (2) |S_{fg}| ≤ ε(2Nℓ³) via GRH progression errors W₁(R₂)√N log² N = o(N); (3) ∫₀¹ ‖F₂‖²‖z‖² ≤ (1463/1000 + ε)(2N) from task 1 (C₁ = 4) and order sum R₀ < 1952/1000."
+      }
+    },
+    {
+      "id": "L-goldbach-linnik-k3-three-powers-grh-eh",
+      "desk": "goldbach",
+      "route_id": "linnik-k3-grh-eh",
+      "program": "grh",
+      "role": "target",
+      "parallel": false,
+      "assumptions": [],
+      "depends_on": [
+        "L-goldbach-linnik-k3-grh-outside-l2-mass",
+        "L-goldbach-linnik-k3-grh-model-and-pair-energy"
+      ],
+      "imports": [],
+      "source": "linnik-goldbach-k3-grh-eh/paper/linnik_goldbach_k3_grh_eh.tex#thm:main",
+      "statement": "(∀ (Q : ℕ) [NeZero Q] (χ : DirichletCharacter ℂ Q) (s : ℂ), 0 < s.re → s.re < 1 → DirichletCharacter.LFunction χ s = 0 → s.re = 1 / 2) → (∀ θ A : ℝ, 0 < θ → θ < 1 → 0 < A → ∃ C : ℝ, 0 < C ∧ ∀ X : ℕ, 3 ≤ X → ∀ a : ℕ → ℕ, (∀ d : ℕ, 1 ≤ d → Nat.Coprime (a d) d) → Finset.sum (Finset.Icc 1 ⌊(X : ℝ) ^ θ⌋₊) (fun d => |((((Finset.Icc 1 X).filter (fun p => Nat.Prime p ∧ p % d = a d % d)).card : ℝ) - (((Finset.Icc 1 X).filter Nat.Prime).card : ℝ) / (Nat.totient d : ℝ))|) ≤ C * (X : ℝ) / (Real.log (X : ℝ)) ^ A) → ∃ N₀ : ℕ, 64 ≤ N₀ ∧ ∀ N : ℕ, N₀ ≤ N → Even N → let ℓ : ℕ := ⌊Real.log ((N : ℝ) / (16 * (Real.log (N : ℝ)) ^ 2)) / Real.log 2⌋₊; ((3 / 100 : ℝ) * (N : ℝ) * (ℓ : ℝ) ^ 3 ≤ Finset.sum (Finset.Icc 1 ℓ) (fun ν₁ => Finset.sum (Finset.Icc 1 ℓ) (fun ν₂ => Finset.sum (Finset.Icc 1 ℓ) (fun ν₃ => let M := N - 2 ^ ν₁ - 2 ^ ν₂ - 2 ^ ν₃; Finset.sum ((Finset.Icc 1 (M - 1)).filter (fun p => Nat.Prime p ∧ Nat.Prime (M - p))) (fun p => Real.log (p : ℝ) * Real.log ((M - p : ℕ) : ℝ)))))) ∧ (∃ p₁ p₂ ν₁ ν₂ ν₃ : ℕ, Nat.Prime p₁ ∧ Nat.Prime p₂ ∧ 1 ≤ ν₁ ∧ 1 ≤ ν₂ ∧ 1 ≤ ν₃ ∧ p₁ + p₂ + 2 ^ ν₁ + 2 ^ ν₂ + 2 ^ ν₃ = N)",
+      "plain_statement": {
+        "zh": "冲刺 K = 3 新纪录：GRH + Elliott–Halberstam 下每个大偶数都能写成“两个素数 + 三个 2 的幂”（总装目标 5/5）",
+        "en": "New Conditional Record K = 3: Every Large Even Integer Is Two Primes Plus Three Powers of Two under GRH + EH (Main Target 5/5)"
+      },
+      "brief": {
+        "zh": "【科普导读】哥德巴赫猜想距今已悬而未决近 300 年。1951 年 Linnik 证明每个大偶数只需“两个素数 + 有界个 2 的幂”；70 多年来，2 的幂个数 K 的纪录从 200 → 13 → 7 → 6 → 5 → 4 一路刷新。2026 年 5 月 Johnston–Trudgian 在 Elliott–Halberstam（EH）猜想下证到 K = 4，并指出按旧框架即使叠上 GRH 也要把筛常数压到 3.613 以下才能进 K = 3（而 EH 只能给到 4）。本题把整条新路线的拼图最后合龙：在 GRH + EH 下直接攻克 K = 3，并给出所有大偶数一致成立的强定量下界 r₃(N, ℓ(N)) ≥ (3/100) N ℓ(N)³！\n【技术证明路线】最终闭环总装题：直接组合题 3（GRH 外部集 |z| > 5901/10000 能量 o(N)）与题 4（GRH + EH 四因子主项 ≥ 881/1000、交叉项 o(1)、中心化对能量 ≤ 1463/1000），取 ε = 1/5000，通过双线性展开、五重傅里叶正交性、积分切分与高次素数幂剔除即得 0.03 N ℓ(N)³ 下界与存在性表示 N = p₁ + p₂ + 2^{ν₁} + 2^{ν₂} + 2^{ν₃}。从题 3 与题 4 到本题的全部形式化归约已在本地仓库 LinnikK3/Assembly.lean 与 CommunityTaskStatements.lean（closure_target_from_pillars）中 0-sorry 核验通过。",
+        "en": "[Plain Guide] Nearly 300 years after Goldbach posed his conjecture, the Linnik–Goldbach problem asks how few powers of two must be added to two primes to represent every large even integer N. Over 75 years the record for K fell from 200 to 13, 7, 6, 5, and 4; in May 2026 Johnston and Trudgian obtained K = 4 under Elliott–Halberstam (EH), noting their method needed sieve constant ≤ 3.613 for K = 3 even with GRH (whereas EH yields 4). This final target closes our new route to K = 3 under GRH + EH, proving both N = p₁ + p₂ + 2^{ν₁} + 2^{ν₂} + 2^{ν₃} and the uniform quantitative lower bound r₃(N, ℓ(N)) ≥ (3/100) N ℓ(N)³.\n[Proof Blueprint] Main closure target: combine task 3 (GRH outside-L² mass on ‖z‖ > 5901/10000) and task 4 (GRH+EH 4-divisor floor ≥ 881/1000, vanishing cross term, centered pair energy ≤ 1463/1000) at ε = 1/5000 via bilinear splitting, Fourier orthogonality, integral splitting, and proper prime-power removal. The complete zero-sorry deduction from tasks 3 and 4 is already formally verified in LinnikK3/Assembly.lean and CommunityTaskStatements.lean (closure_target_from_pillars)."
+      }
+    }
+  ]
+}
