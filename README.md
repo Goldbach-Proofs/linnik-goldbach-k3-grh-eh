@@ -112,6 +112,7 @@ The five route entry files are byte-identical to the `goldbach-proofs` blobs at 
 ├── lake-manifest.json                         # Pinned Mathlib and transitive dependency commits
 ├── lean-toolchain                             # leanprover/lean4:v4.36.0
 ├── ATTRIBUTION.md                             # Contributor and upstream license provenance
+├── REPRODUCTION.md                            # Local reproduction report (build, timings, axiom audit)
 ├── CITATION.cff
 └── LICENSE                                    # Apache License 2.0
 ```
@@ -128,7 +129,7 @@ Verifies:
 
 - all exact rational margins and the $d \in \{1,3,5,7\}$ congruence floors;
 - all $13 \times 512 = 6{,}656$ Collatz–Wielandt row inequalities and degree-8 Taylor pressures in pure `fractions.Fraction`;
-- `0` forbidden TCB tokens (`sorry`, `admit`, `native_decide`, `axiom`, `unsafe`, `implemented_by`, `@[extern]`) across all `929` `.lean` files under `lean/` and `Migrated/lsernau/grh-lean/grh_show_term/src/` (`552,233` lines);
+- `0` forbidden TCB tokens (`sorry`, `admit`, `native_decide`, `axiom`, `unsafe`, `implemented_by`, `@[extern]`) across all `929` `.lean` files under `lean/` and `Migrated/lsernau/grh-lean/grh_show_term/src/` (`552,241` lines);
 - `0` unresolved or external non-Mathlib imports (complete self-contained closure over Mathlib `fc4f59e5`);
 - exact SHA-256 digests of the 5 route entry files, the EH-only entry and the vendored GRH entry.
 
@@ -144,7 +145,9 @@ lake build Audit       # adds the EH-only corollary and the vendored GRH theorem
 
 `Audit` also builds the vendored GRH tree; its README records a build time of one to two hours on 12 cores with about 24 GB of memory.
 
-### Route axiom audit log (recorded upstream on Lean `v4.36.0`, Mathlib `fc4f59e5`)
+Lake has no `-j` flag: bound the number of parallel build jobs with `LEAN_NUM_THREADS` on machines with limited memory. A full local reproduction of both targets, including the axiom audit, is recorded in [`REPRODUCTION.md`](REPRODUCTION.md) (Windows 11, 32 logical cores, 31 GB: `VerifyAll` in 18 minutes at `LEAN_NUM_THREADS=1`; `Audit` in 3 h 23 min at `LEAN_NUM_THREADS=1`).
+
+### Route axiom audit log (recorded upstream on Lean `v4.36.0`, Mathlib `fc4f59e5`, and reproduced locally)
 
 ```text
 'Conjectures.Goldbach.LinnikK3EhPairSieve' depends on axioms: [propext, Classical.choice, Quot.sound]
@@ -165,7 +168,7 @@ lake build Audit       # adds the EH-only corollary and the vendored GRH theorem
 'LinnikK3.CommunityTasks.closure_target_from_pillars' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
-`lean/Audit.lean` extends this list with `Conjectures.Goldbach.LinnikK3EhOnly`, `riemannHypothesis`, `LFunction_eq_zero_re` and `New.grh`; the vendored GRH README records that its five theorems depend only on `[propext, Classical.choice, Quot.sound]` and were accepted by the independent checkers nanoda, con-leche and con-ron.
+`lean/Audit.lean` extends this list with `Conjectures.Goldbach.LinnikK3EhOnly`, the five theorems of the vendored GRH formalization (`riemannHypothesis`, `riemannZeta_eq_zero_re`, `LFunction_ne_zero_of_half_lt_re`, `LFunction_eq_zero_re`, `LFunction_eq_zero_re_of_isPrimitive`) and `New.grh`; the vendored GRH README records that its five theorems depend only on `[propext, Classical.choice, Quot.sound]` and were accepted by the independent checkers nanoda, con-leche and con-ron. The local reproduction in [`REPRODUCTION.md`](REPRODUCTION.md) matches every recorded line.
 
 ## Dependency boundary / 依赖边界
 

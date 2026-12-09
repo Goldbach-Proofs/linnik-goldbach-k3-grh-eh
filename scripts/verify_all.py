@@ -13,7 +13,9 @@ Checks:
   4. Verifies exact SHA-256 digests of all 5 route entry files against
      `tasks/verified-closure-manifest.json`, the EH-only corollary entry and the vendored
      GRH entry against `tasks/eh-only-closure.json`, and checks `tasks/linnik-k3-grh-eh.json`.
-  5. Optional `--lean`: runs `lake build VerifyAll Audit` and audits `#print axioms`.
+  5. Optional `--lean`: runs `lake build VerifyAll Audit`, re-elaborates `lean/VerifyAll.lean`
+     and `lean/Audit.lean` with `lake env lean`, and audits every `#print axioms` line.
+     `--lean-threads` sets `LEAN_NUM_THREADS`, which bounds Lake's parallel build jobs.
 """
 
 import argparse
@@ -219,26 +221,45 @@ def check_tasks_json():
     print("[PASS] Task manifest: 5 coarse-grained tasks verified")
 
 
-def check_lean_build():
-    print("[Lean] Running `lake build VerifyAll Audit`...")
-    p = subprocess.run(["lake", "build", "VerifyAll", "Audit"], cwd=ROOT, capture_output=True, text=True)
-    output = p.stdout + "\n" + p.stderr
+def check_lean_build(threads=None):
+    env = dict(os.environ)
+    if threads:
+        env["LEAN_NUM_THREADS"] = str(threads)
+    build_cmd = ["lake", "build", "VerifyAll", "Audit"]
+    print("[Lean] Running `" + " ".join(build_cmd) + "` (LEAN_NUM_THREADS=%s) ..." % env.get("LEAN_NUM_THREADS", "default"))
+    p = subprocess.run(build_cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+    output = (p.stdout or "") + "\n" + (p.stderr or "")
     print(output)
-    assert p.returncode == 0, f"lake build VerifyAll Audit failed with exit code {p.returncode}"
+    assert p.returncode == 0, f"{' '.join(build_cmd)} failed with exit code {p.returncode}"
+
     checked = 0
-    for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", output, re.S):
-        checked += 1
-        thm, ax_str = m.group(1), m.group(2)
-        axs = {a.strip() for a in ax_str.split(",") if a.strip()}
-        extra = axs - ALLOWED_AXIOMS
-        assert not extra, f"Disallowed axioms on {thm}: {sorted(extra)}"
+    # `lake build` does not replay `#print axioms` output for up-to-date targets, so the two audit
+    # files are re-elaborated from source with `lake env lean`, which always prints it.
+    for target in ("lean/VerifyAll.lean", "lean/Audit.lean"):
+        print(f"[Lean] Auditing `{target}` with `lake env lean` ...")
+        q = subprocess.run(["lake", "env", "lean", target], cwd=ROOT, capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", env=env)
+        audit_output = (q.stdout or "") + "\n" + (q.stderr or "")
+        print(audit_output)
+        assert q.returncode == 0, f"lake env lean {target} failed with exit code {q.returncode}"
+        for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", audit_output, re.S):
+            checked += 1
+            thm, ax_str = m.group(1), m.group(2)
+            axs = {a.strip() for a in ax_str.split(",") if a.strip()}
+            extra = axs - ALLOWED_AXIOMS
+            assert not extra, f"Disallowed axioms on {thm}: {sorted(extra)}"
+        for m in re.finditer(r"'([^']+)' does not depend on any axioms", audit_output):
+            checked += 1
     assert checked > 0, "No #print axioms lines observed"
-    print(f"[PASS] Lean kernel build: all {checked} printed theorems depend strictly on standard axioms")
+    print(f"[PASS] Lean kernel build and audit: all {checked} printed theorems depend strictly on standard axioms")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--lean", action="store_true", help="Also run `lake build VerifyAll Audit` and check #print axioms")
+    ap.add_argument("--lean", action="store_true",
+                    help="Also run `lake build VerifyAll Audit`, re-elaborate both audit files with `lake env lean`, and check #print axioms")
+    ap.add_argument("--lean-threads", type=int, default=None,
+                    help="value for the LEAN_NUM_THREADS environment variable (bounds Lake's parallel build jobs)")
     args = ap.parse_args()
     check_rational_margins()
     check_four_divisors()
@@ -246,7 +267,7 @@ def main():
     check_lean_closure_and_sha()
     check_tasks_json()
     if args.lean:
-        check_lean_build()
+        check_lean_build(threads=args.lean_threads)
     print("ALL VERIFICATION CHECKS PASSED.")
 
 

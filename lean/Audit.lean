@@ -19,7 +19,9 @@ explicit `Prop` hypotheses). This file additionally audits
 
 * the EH-only corollary `Conjectures.Goldbach.LinnikK3EhOnly`, whose proof discharges the GRH
   hypothesis with `LFunction_eq_zero_re` from the vendored GRH formalization, and
-* the vendored GRH theorems themselves (`riemannHypothesis`, `LFunction_eq_zero_re`, `New.grh`).
+* all five theorems of the vendored GRH formalization (`riemannHypothesis`,
+  `riemannZeta_eq_zero_re`, `LFunction_ne_zero_of_half_lt_re`, `LFunction_eq_zero_re`,
+  `LFunction_eq_zero_re_of_isPrimitive`) together with `New.grh`.
 
 Every declaration below must depend only on a subset of
 `[propext, Classical.choice, Quot.sound]`.
@@ -44,8 +46,14 @@ Every declaration below must depend only on a subset of
 -- Vendored GRH formalization (Levent Alpöge with Claude; readable edition)
 #check @riemannHypothesis
 #print axioms riemannHypothesis
+#check @riemannZeta_eq_zero_re
+#print axioms riemannZeta_eq_zero_re
+#check @LFunction_ne_zero_of_half_lt_re
+#print axioms LFunction_ne_zero_of_half_lt_re
 #check @LFunction_eq_zero_re
 #print axioms LFunction_eq_zero_re
+#check @LFunction_eq_zero_re_of_isPrimitive
+#print axioms LFunction_eq_zero_re_of_isPrimitive
 #check @New.grh
 #print axioms New.grh
 
