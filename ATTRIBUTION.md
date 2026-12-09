@@ -34,3 +34,23 @@ Authored alongside the preprint (`\author{Anon.}`) and released under the Apache
 - `lean/LinnikK3/Constants.lean` (143 lines; exact rational margins and `regular_polygon_subset_disk`)
 - `lean/LinnikK3/Assembly.lean` (1,057 lines; bilinear expansion, Fourier orthogonality, integral split, prime-power removal, and `three_powers_assembly`)
 - `lean/LinnikK3/CommunityTaskStatements.lean` (155 lines; verbatim task statements and `closure_target_from_pillars`)
+
+## EH-Only Corollary `L-goldbach-linnik-k3-eh-only` (33 Files, 15,653 Lines)
+
+Vendored verbatim from `CGandGameEngineLearner/goldbach-proofs` at commit `8c866f3cb90d00725ec19872e00d0abb03758749` (Apache License 2.0). The entry module `Conjectures.Goldbach.LinnikK3EhOnly` (`SHA-256 c6e100755db89587eb524607f75e994d4931b63fd7e931a5bda840c1d3a40adc`) discharges the GRH hypothesis with `LFunction_eq_zero_re` from the vendored GRH formalization, so the exported statement assumes only the Elliott–Halberstam conjecture.
+
+| Task ID | Entry Module (`Conjectures.Goldbach.*`) | Contributor | Files | Lines | Upstream Commit |
+|---|---|---|---:|---:|---|
+| `L-goldbach-linnik-k3-eh-only` | `LinnikK3EhOnly` (+32 files) | `Visio-Vanitas` | 33 | 15,653 | `8c866f3cb9` |
+
+## Vendored GRH Formalization (`Migrated/lsernau/grh-lean/grh_show_term/`)
+
+The readable edition of Levent Alpöge's Lean 4 proof of the Riemann hypothesis and of GRH for Dirichlet L-functions (with Claude), rewritten and maintained by `lsernau`, migrated into `CGandGameEngineLearner/goldbach-proofs` by @NanachiKyubey (PR #6782, 2026-11-30), and vendored here from commit `8c866f3cb9` under the Apache License 2.0 (see `LICENSE`, `NOTICE`, `ATTRIBUTION.md` and `README.md` in that directory). Its `src/` tree holds 803 Lean files (479,271 lines including comments and blank lines). Only `src/` is built by this package; `Challenge.lean` (the Comparator input with placeholder proofs) is neither built nor imported.
+
+## Packaging Notes
+
+- Upstream snapshot: `Visio-Vanitas/linnik-goldbach-k3-grh-eh` at `fd881078060b8813d124fba223c2d093e335895e` (Apache License 2.0).
+- Every tracked file is stored with LF line endings (`.gitattributes`: `* -text`). The five route entry files are byte-identical to the `goldbach-proofs` blobs at the commits recorded in `tasks/verified-closure-manifest.json`; the EH-only entry is byte-identical to the blob at `8c866f3cb9`; the vendored `Migrated/` tree is byte-identical to the `goldbach-proofs` blobs.
+- `scripts/verify_all.py` was extended to scan the EH-only closure and the vendored GRH sources, to check `tasks/eh-only-closure.json`, and to read JSON as UTF-8.
+- `lean/Audit.lean` and the `GRH` library stanza in `lakefile.toml` were added for this repository; the route sources themselves are unchanged.
+
