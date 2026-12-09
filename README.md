@@ -95,7 +95,7 @@ The five route entry files are byte-identical to the `goldbach-proofs` blobs at 
 ├── arxiv-bundle/
 │   └── linnik_goldbach_k3_grh_eh_arxiv.tar.gz # Isolated-compile-tested arXiv source bundle
 ├── lean/
-│   ├── Conjectures/Goldbach/                  # 86 route files + 5 upstream deps + 33 EH-only files
+│   ├── Conjectures/Goldbach/                  # 81 route files + 5 upstream deps + 33 EH-only files
 │   ├── LinnikK3/                              # 5 local pure-kernel certificate, geometry and assembly modules
 │   ├── VerifyAll.lean                         # Route audit: imports the route closure, prints #print axioms
 │   └── Audit.lean                             # Extended audit: route + EH-only corollary + vendored GRH
