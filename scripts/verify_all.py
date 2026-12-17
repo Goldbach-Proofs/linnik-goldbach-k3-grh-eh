@@ -24,7 +24,7 @@ import json
 import os
 import re
 import subprocess
-import sys
+from collections import Counter
 from fractions import Fraction
 from pathlib import Path
 
@@ -46,6 +46,14 @@ FORBIDDEN_PATTERNS = [
 ]
 
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+# Pin the per-file coverage documented in REPRODUCTION.md. The two audits overlap.
+AUDIT_COUNTS = {"lean/VerifyAll.lean": 16, "lean/Audit.lean": 23}
+
+
+def require(condition, message):
+    # Verification must run even under python -O or PYTHONOPTIMIZE.
+    if not condition:
+        raise ValueError(message)
 
 
 def strip_lean_comments_and_strings(src: str) -> str:
@@ -92,26 +100,26 @@ def strip_lean_comments_and_strings(src: str) -> str:
 
 def check_rational_margins():
     s4 = Fraction(1) + Fraction(1, 4) + Fraction(1, 3) * Fraction(3, 16) + Fraction(1, 5) * Fraction(1, 9)
-    assert s4 == Fraction(961, 720), f"Unexpected 4-divisor sum: {s4}"
+    require(s4 == Fraction(961, 720), f"Unexpected 4-divisor sum: {s4}")
     main_lb = s4 * Fraction(6601, 10000)
-    assert main_lb > Fraction(881, 1000), f"Main floor failed: {float(main_lb)}"
+    require(main_lb > Fraction(881, 1000), f"Main floor failed: {float(main_lb)}")
 
     pair_ceil = Fraction(6602, 10000) * Fraction(1952, 1000) + (Fraction(1) - Fraction(4999, 10000)) / 2 * Fraction(694, 1000)
-    assert pair_ceil < Fraction(1463, 1000), f"Pair energy ceiling failed: {float(pair_ceil)}"
+    require(pair_ceil < Fraction(1463, 1000), f"Pair energy ceiling failed: {float(pair_ceil)}")
 
     H_dil = (Fraction(1) + Fraction(1, 10000)) * Fraction(59, 100)
-    assert H_dil < Fraction(5901, 10000), f"Dilated radius failed: {float(H_dil)}"
+    require(H_dil < Fraction(5901, 10000), f"Dilated radius failed: {float(H_dil)}")
 
     eps = Fraction(1, 5000)
     net = 2 * ((Fraction(881, 1000) - eps) - 2 * eps - Fraction(5901, 10000) * (Fraction(1463, 1000) + eps)) - eps
-    assert net > Fraction(31, 1000), f"Net margin failed: {float(net)}"
+    require(net > Fraction(31, 1000), f"Net margin failed: {float(net)}")
     print(f"[PASS] Rational margins: main={float(main_lb):.6f} > 0.881, pair={float(pair_ceil):.6f} < 1.463, net_r3_coeff={float(net - Fraction(1, 1000)):.6f} > 0.030")
 
 
 def check_four_divisors():
     specs = [(1, 1, Fraction(1, 1)), (3, 2, Fraction(1, 4)), (5, 4, Fraction(3, 16)), (7, 3, Fraction(1, 9))]
     for d, o, expected in specs:
-        assert (pow(2, o, d) == (0 if d == 1 else 1))
+        require(pow(2, o, d) == (0 if d == 1 else 1), f"Invalid order {o} for divisor {d}")
         pows = [pow(2, j, d) for j in range(o)]
         cnt = [0] * d
         for a in pows:
@@ -119,14 +127,15 @@ def check_four_divisors():
                 for c in pows:
                     cnt[(a + b + c) % d] += 1
         actual = Fraction(min(cnt), o**3)
-        assert actual >= expected, f"Divisor {d}: {actual} < {expected}"
+        require(actual >= expected, f"Divisor {d}: {actual} < {expected}")
     print("[PASS] Four-divisor congruence floors verified for d in {1, 3, 5, 7}")
 
 
 def check_cw_certificate():
     cert = json.loads((ROOT / "scripts" / "cw_certificate.json").read_text(encoding="utf-8"))
     N = cert["N"]
-    assert N == 512 and cert["M"] == 24 and len(cert["angles"]) == 13
+    require(N == 512 and cert["M"] == 24 and len(cert["angles"]) == 13,
+            "Expected a 512 x 24 certificate with 13 angles")
     r0_num, r0_den = map(int, cert["r0_clean"].split("/"))
     l2_num, l2_den = map(int, cert["log2_hi"].split("/"))
     r0 = Fraction(r0_num, r0_den)
@@ -138,22 +147,22 @@ def check_cw_certificate():
         W = ang["W_int"]
         H = ang["h_int"]
         mu = ang["mu_int"]
-        assert len(W) == N and len(H) == N
+        require(len(W) == N and len(H) == N, "Incorrect certificate vector length")
         for i in range(N):
-            assert H[i] > 0
+            require(H[i] > 0, f"Nonpositive certificate witness at row {i}")
             i0 = i // 2
             i1 = i0 + N // 2
-            assert W[i0] * H[i0] + W[i1] * H[i1] <= 2 * mu * H[i]
+            require(W[i0] * H[i0] + W[i1] * H[i1] <= 2 * mu * H[i], f"Collatz-Wielandt bound failed at row {i}")
             total_rows += 1
         tau = Fraction(ang["tau_num"], ang["tau_den"])
         s = tau * r0 - a_rate * log2_hi
-        assert s > 0
+        require(s > 0, "Nonpositive pressure exponent")
         acc = Fraction(0)
         term = Fraction(1)
         for k in range(9):
             acc += term
             term = term * s / (k + 1)
-        assert Fraction(mu, ang["mu_scale"]) <= acc
+        require(Fraction(mu, ang["mu_scale"]) <= acc, "Pressure bound failed")
     print(f"[PASS] Exact rational Collatz-Wielandt certificate: 13 angles, {total_rows} rows, all pressures verified")
 
 
@@ -185,40 +194,64 @@ def check_lean_closure_and_sha():
             if imp not in local_mods:
                 external_imports.append((rel, imp))
 
-    assert not tcb_hits, f"Forbidden TCB tokens found: {tcb_hits}"
-    assert not external_imports, f"Unresolved external imports: {external_imports}"
+    require(not tcb_hits, f"Forbidden TCB tokens found: {tcb_hits}")
+    require(not external_imports, f"Unresolved external imports: {external_imports}")
     print(f"[PASS] Full Lean closure: {len(lean_files)} files ({total_lines:,} lines, {total_bytes:,} bytes), 0 forbidden tokens, 0 external imports")
 
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    assert len(manifest) == 5, f"Expected 5 proved entries in manifest, found {len(manifest)}"
+    require(len(manifest) == 5, f"Expected 5 proved entries in manifest, found {len(manifest)}")
     for entry in manifest:
         entry_path = ROOT / entry["entry_file"]
-        assert entry_path.exists(), f"Missing entry file: {entry_path}"
+        require(entry_path.exists(), f"Missing entry file: {entry_path}")
         actual = hashlib.sha256(entry_path.read_bytes()).hexdigest()
-        assert actual == entry["entry_sha256"], f"SHA mismatch for {entry['id']}: {actual} != {entry['entry_sha256']}"
+        require(actual == entry["entry_sha256"],
+                f"SHA mismatch for {entry['id']}: {actual} != {entry['entry_sha256']}")
     print(f"[PASS] Verified {len(manifest)}/{len(manifest)} route entry SHA-256 digests against verified-closure-manifest.json")
 
     eh_manifest = json.loads(EH_ONLY_MANIFEST_PATH.read_text(encoding="utf-8"))
     for entry in eh_manifest:
         entry_path = ROOT / entry["entry_file"]
-        assert entry_path.exists(), f"Missing entry file: {entry_path}"
+        require(entry_path.exists(), f"Missing entry file: {entry_path}")
         actual = hashlib.sha256(entry_path.read_bytes()).hexdigest()
-        assert actual == entry["entry_sha256"], f"SHA mismatch for {entry['id']}: {actual} != {entry['entry_sha256']}"
+        require(actual == entry["entry_sha256"],
+                f"SHA mismatch for {entry['id']}: {actual} != {entry['entry_sha256']}")
         grh_path = ROOT / entry["grh_entry"]
-        assert grh_path.exists(), f"Missing GRH entry file: {grh_path}"
+        require(grh_path.exists(), f"Missing GRH entry file: {grh_path}")
         actual_grh = hashlib.sha256(grh_path.read_bytes()).hexdigest()
-        assert actual_grh == entry["grh_entry_sha256"], f"SHA mismatch for {entry['grh_entry']}: {actual_grh} != {entry['grh_entry_sha256']}"
+        require(actual_grh == entry["grh_entry_sha256"],
+                f"SHA mismatch for {entry['grh_entry']}: {actual_grh} != {entry['grh_entry_sha256']}")
     print(f"[PASS] Verified {len(eh_manifest)}/{len(eh_manifest)} EH-only closure digests against eh-only-closure.json")
 
 
 def check_tasks_json():
     data = json.loads((ROOT / "tasks" / "linnik-k3-grh-eh.json").read_text(encoding="utf-8"))
-    assert data["desk"] == "goldbach" and len(data["tasks"]) == 5
+    require(data["desk"] == "goldbach" and len(data["tasks"]) == 5, "Expected 5 Goldbach tasks")
     for t in data["tasks"]:
-        assert t["id"].startswith("L-goldbach-linnik-k3-")
-        assert t["route_id"] == "linnik-k3-grh-eh"
-        assert "open " not in t["statement"]
+        require(t["id"].startswith("L-goldbach-linnik-k3-"), f"Unexpected task ID: {t['id']}")
+        require(t["route_id"] == "linnik-k3-grh-eh", f"Unexpected route for {t['id']}")
+        require("open " not in t["statement"], f"Unexpected open directive in {t['id']}")
     print("[PASS] Task manifest: 5 coarse-grained tasks verified")
+
+
+def check_axiom_output(target, output):
+    source = strip_lean_comments_and_strings((ROOT / target).read_text(encoding="utf-8"))
+    names = re.findall(r"^[ \t]*#print[ \t]+axioms[ \t]+(\S+)[ \t]*$", source, re.M)
+    require(len(names) == len(set(names)) == AUDIT_COUNTS[target],
+            f"{target}: expected {AUDIT_COUNTS[target]} distinct #print axioms directives")
+
+    expected = Counter(names)
+    observed = Counter()
+    for match in re.finditer(r"^'([^'\r\n]+)' (?:depends on axioms:\s*\[([^\]]*)\]|"
+                             r"does not depend on any axioms)[ \t]*$", output, re.M):
+        name, ax_str = match.groups()
+        observed[name] += 1
+        axioms = {a.strip() for a in (ax_str or "").split(",") if a.strip()}
+        extra = axioms - ALLOWED_AXIOMS
+        require(not extra, f"Disallowed axioms on {name}: {sorted(extra)}")
+    require(observed == expected,
+            f"{target}: missing {sorted((expected - observed).elements())}, "
+            f"unexpected or duplicate {sorted((observed - expected).elements())}")
+    return len(names)
 
 
 def check_lean_build(threads=None):
@@ -230,27 +263,19 @@ def check_lean_build(threads=None):
     p = subprocess.run(build_cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     output = (p.stdout or "") + "\n" + (p.stderr or "")
     print(output)
-    assert p.returncode == 0, f"{' '.join(build_cmd)} failed with exit code {p.returncode}"
+    require(p.returncode == 0, f"{' '.join(build_cmd)} failed with exit code {p.returncode}")
 
     checked = 0
     # `lake build` does not replay `#print axioms` output for up-to-date targets, so the two audit
     # files are re-elaborated from source with `lake env lean`, which always prints it.
-    for target in ("lean/VerifyAll.lean", "lean/Audit.lean"):
+    for target in AUDIT_COUNTS:
         print(f"[Lean] Auditing `{target}` with `lake env lean` ...")
         q = subprocess.run(["lake", "env", "lean", target], cwd=ROOT, capture_output=True, text=True,
                            encoding="utf-8", errors="replace", env=env)
         audit_output = (q.stdout or "") + "\n" + (q.stderr or "")
         print(audit_output)
-        assert q.returncode == 0, f"lake env lean {target} failed with exit code {q.returncode}"
-        for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", audit_output, re.S):
-            checked += 1
-            thm, ax_str = m.group(1), m.group(2)
-            axs = {a.strip() for a in ax_str.split(",") if a.strip()}
-            extra = axs - ALLOWED_AXIOMS
-            assert not extra, f"Disallowed axioms on {thm}: {sorted(extra)}"
-        for m in re.finditer(r"'([^']+)' does not depend on any axioms", audit_output):
-            checked += 1
-    assert checked > 0, "No #print axioms lines observed"
+        require(q.returncode == 0, f"lake env lean {target} failed with exit code {q.returncode}")
+        checked += check_axiom_output(target, audit_output)
     print(f"[PASS] Lean kernel build and audit: all {checked} printed theorems depend strictly on standard axioms")
 
 
