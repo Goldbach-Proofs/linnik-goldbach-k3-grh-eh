@@ -1,6 +1,7 @@
 """Offline verifier regressions. No Lean installation or Lake cache is required."""
 
 import io
+import json
 import subprocess
 import sys
 import unittest
@@ -9,6 +10,59 @@ from pathlib import Path
 from unittest.mock import patch
 
 from scripts import verify_all as verify
+
+
+class CertificateTests(unittest.TestCase):
+    def setUp(self):
+        path = verify.ROOT / "scripts" / "cw_certificate.json"
+        self.cert = json.loads(path.read_text(encoding="utf-8"))
+        self.angles = self.cert["angles"]
+
+    def test_complete_certificate_in_any_order(self):
+        self.assertEqual(verify.verify_cw_witnesses(self.cert), 6656)
+        self.angles.reverse()
+        self.assertEqual(verify.verify_cw_witnesses(self.cert), 6656)
+
+    def test_duplicate_angle_masks_missing_witness(self):
+        self.angles[12] = self.angles[11]
+        with self.assertRaisesRegex(ValueError, "angle indices .* exactly once"):
+            verify.verify_cw_witnesses(self.cert)
+
+    def test_out_of_range_or_noninteger_angle(self):
+        for j in (13, False):
+            self.angles[0]["j"] = j
+            with self.subTest(j=j), self.assertRaisesRegex(ValueError, "angle indices"):
+                verify.verify_cw_witnesses(self.cert)
+
+    def test_scales_must_match_lean(self):
+        for w, mu in ((500000, 1000000), (1000000, 2000000), (2000000, 2000000)):
+            self.angles[0].update(w_scale=w, mu_scale=mu)
+            with self.subTest(w=w, mu=mu), self.assertRaisesRegex(ValueError, "Angle 0: .*w_scale"):
+                verify.verify_cw_witnesses(self.cert)
+
+    def test_pressure_uses_lean_rounded_exponent(self):
+        # floor(10^6 * T8(s)) is 1342122 for the exact s, but only
+        # 1342120 for the generated Lean witness's s = 294251/1000000.
+        self.angles[2]["mu_int"] = 1342120
+        self.assertEqual(verify.verify_cw_witnesses(self.cert), 6656)
+        self.angles[2]["mu_int"] = 1342121
+        with self.assertRaisesRegex(ValueError, "Angle 2: pressure bound failed .*294251/1000000"):
+            verify.verify_cw_witnesses(self.cert)
+
+    def test_inconsistent_stored_pressure_exponent(self):
+        self.angles[0]["s_lo_num"] += 1
+        with self.assertRaisesRegex(ValueError, "Angle 0: inconsistent s_lo"):
+            verify.verify_cw_witnesses(self.cert)
+
+    def test_pressure_target_is_fixed(self):
+        for field in ("r0_clean", "log2_hi", "a_rate"):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "Pressure parameters"):
+                verify.verify_cw_witnesses({**self.cert, field: "1/2"})
+
+    def test_noninteger_weight(self):
+        self.angles[0]["W_int"][0] = 1.5
+        with self.assertRaisesRegex(ValueError, "Angle 0: .*integer weight .*row 0"):
+            verify.verify_cw_witnesses(self.cert)
 
 
 def output_for(target):
