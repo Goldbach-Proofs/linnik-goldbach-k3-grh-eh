@@ -133,37 +133,65 @@ def check_four_divisors():
 
 def check_cw_certificate():
     cert = json.loads((ROOT / "scripts" / "cw_certificate.json").read_text(encoding="utf-8"))
+    total_rows = verify_cw_witnesses(cert)
+    print(f"[PASS] Exact rational Collatz-Wielandt certificate: 13 angles, {total_rows} rows, all pressures verified")
+
+
+def verify_cw_witnesses(cert):
     N = cert["N"]
-    require(N == 512 and cert["M"] == 24 and len(cert["angles"]) == 13,
+    angles = cert["angles"]
+    require(type(N) is int and N == 512 and cert["M"] == 24 and len(angles) == 13,
             "Expected a 512 x 24 certificate with 13 angles")
-    r0_num, r0_den = map(int, cert["r0_clean"].split("/"))
-    l2_num, l2_den = map(int, cert["log2_hi"].split("/"))
-    r0 = Fraction(r0_num, r0_den)
-    log2_hi = Fraction(l2_num, l2_den)
-    a_rate = Fraction(67, 200)
+    indices = [ang.get("j") for ang in angles]
+    require(all(type(j) is int for j in indices) and sorted(indices) == list(range(13)),
+            f"Expected angle indices 0..12 exactly once, got {indices}")
+    # Keep the pressure target fixed even if a regenerated JSON file changes
+    # both its parameters and its claimed exponents consistently.
+    r0 = Fraction(cert["r0_clean"])
+    log2_hi = Fraction(cert["log2_hi"])
+    a_rate = Fraction(cert["a_rate"])
+    require(r0 == Fraction(29247623, 50000000) and log2_hi == Fraction(13863, 20000)
+            and a_rate == Fraction(67, 200), "Pressure parameters differ from CWCertData")
 
     total_rows = 0
-    for ang in cert["angles"]:
+    for ang in angles:
+        j = ang["j"]
+        for field in ("w_scale", "mu_scale", "mu_int", "tau_num", "tau_den", "s_lo_num", "s_lo_den"):
+            require(type(ang.get(field)) is int and ang[field] > 0,
+                    f"Angle {j}: expected a positive integer for {field}")
+        # CWCertData.checkRows cancels the common scale, and checkPressure
+        # interprets muInt / 10^6 and tauNum / 100.
+        require(ang["w_scale"] == ang["mu_scale"] == 10**6,
+                f"Angle {j}: expected w_scale = mu_scale = 1000000")
+        require(ang["tau_den"] == 100, f"Angle {j}: expected tau_den = 100")
         W = ang["W_int"]
         H = ang["h_int"]
         mu = ang["mu_int"]
-        require(len(W) == N and len(H) == N, "Incorrect certificate vector length")
+        require(len(W) == N and len(H) == N, f"Angle {j}: incorrect certificate vector length")
         for i in range(N):
-            require(H[i] > 0, f"Nonpositive certificate witness at row {i}")
+            require(type(W[i]) is int and W[i] > 0 and type(H[i]) is int and H[i] > 0,
+                    f"Angle {j}: expected positive integer weight and witness at row {i}")
+        for i in range(N):
             i0 = i // 2
             i1 = i0 + N // 2
-            require(W[i0] * H[i0] + W[i1] * H[i1] <= 2 * mu * H[i], f"Collatz-Wielandt bound failed at row {i}")
+            require(W[i0] * H[i0] + W[i1] * H[i1] <= 2 * mu * H[i],
+                    f"Angle {j}: Collatz-Wielandt bound failed at row {i}")
             total_rows += 1
         tau = Fraction(ang["tau_num"], ang["tau_den"])
-        s = tau * r0 - a_rate * log2_hi
-        require(s > 0, "Nonpositive pressure exponent")
+        s_lo = tau * r0 - a_rate * log2_hi
+        require(Fraction(ang["s_lo_num"], ang["s_lo_den"]) == s_lo,
+                f"Angle {j}: inconsistent s_lo, expected {s_lo}")
+        # Match the generator's downward rounding before Lean's degree-8 test.
+        s = Fraction(s_lo.numerator * 10**6 // s_lo.denominator, 10**6)
+        require(s > 0, f"Angle {j}: nonpositive rounded pressure exponent")
         acc = Fraction(0)
         term = Fraction(1)
         for k in range(9):
             acc += term
             term = term * s / (k + 1)
-        require(Fraction(mu, ang["mu_scale"]) <= acc, "Pressure bound failed")
-    print(f"[PASS] Exact rational Collatz-Wielandt certificate: 13 angles, {total_rows} rows, all pressures verified")
+        require(Fraction(mu, ang["mu_scale"]) <= acc,
+                f"Angle {j}: pressure bound failed at rounded exponent {s}")
+    return total_rows
 
 
 def check_lean_closure_and_sha():
